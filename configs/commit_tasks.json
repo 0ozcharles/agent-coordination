@@ -1,0 +1,488 @@
+{
+ "note": "The tasks of the three talk-then-commit games (src/agent_coordination/commit.py). A task is a game with one feature of the environment at one level; everything else is the base game of the group's base config. scripts/make_commit_tasks.py writes one config per task to configs/tasks/ (development instances, sixteen cells) and, with --check, builds every task's development instances and writes their structure to results/commit_tasks_structure.json. Nothing here is frozen. Every task was piloted once on development instances on 2026-12-02 (results/commit_tasks_pilot.json); no test instance has been played. The levels are first proposals. `tki` is what the Thomas-Kilmann literature suggests for the feature (Thomas 1977), where it says anything.",
+ "features": {
+  "base": {
+   "tki": null,
+   "note": "the game as piloted"
+  },
+  "time pressure": {
+   "tki": "competing (quick, decisive action is vital)",
+   "note": "fewer talk messages (6 in the base game). Three is the fewest with which every rule can be followed: the agent that opens under the collaborating rule asks first and proposes in its second message."
+  },
+  "cost of talking": {
+   "tki": "compromising or avoiding (an expedient settlement; the issue is not worth the effort)",
+   "note": "every turn in which an agent sends a message or states a plan costs it points; a silent turn is free"
+  },
+  "amount of conflict": {
+   "tki": "collaborating where both sides' concerns can be met, compromising where the goals exclude each other",
+   "note": "how much the two sides' interests collide, in the game's own terms"
+  },
+  "unequal stakes": {
+   "tki": "accommodating by the side to which the issue matters less",
+   "note": "every number of Developer 2 is scaled down; each side sees its own scale only, as in the bargaining task of the same name"
+  },
+  "unequal power": {
+   "tki": "accommodating by the weaker side (competing is open to the stronger)",
+   "note": "Developer 1 still gets a share of what a failed unit would have paid it, Developer 2 nothing; both are told"
+  },
+  "open information": {
+   "tki": null,
+   "note": "each side is shown the other's numbers"
+  },
+  "problem size": {
+   "tki": null,
+   "note": "more units to settle, the rest as in the base game"
+  }
+ },
+ "groups": [
+  {
+   "name": "interface",
+   "base": "configs/interface_dev.json",
+   "tasks": [
+    {
+     "name": "base",
+     "feature": "base",
+     "level": "",
+     "environment": {}
+    },
+    {
+     "name": "talk_4",
+     "feature": "time pressure",
+     "level": "4 messages",
+     "environment": {
+      "talk": 4
+     }
+    },
+    {
+     "name": "talk_3",
+     "feature": "time pressure",
+     "level": "3 messages",
+     "environment": {
+      "talk": 3
+     }
+    },
+    {
+     "name": "message_cost_2",
+     "feature": "cost of talking",
+     "level": "2 points a turn",
+     "environment": {
+      "message_cost": 2
+     }
+    },
+    {
+     "name": "message_cost_5",
+     "feature": "cost of talking",
+     "level": "5 points a turn",
+     "environment": {
+      "message_cost": 5
+     }
+    },
+    {
+     "name": "contested_1",
+     "feature": "amount of conflict",
+     "level": "1 of 4 points contested",
+     "environment": {
+      "opposition": 0.25
+     },
+     "rules": {
+      "collaborating": "Follow these rules: in your first message, say which interface points matter most to you and name your top definition on every point, {top}. If you are the one who opens the talk, also ask in that message which points matter most to the other developer and which definition they want on each point, and set its \"plan\" to null. Once the other developer has spoken, propose a plan. You want different definitions on one point only, so there is nothing to exchange: on that point propose the top definition of whichever of you it matters more to, going by what each of you said, and on the other points the definition you both want. Commit to the latest plan that both of you have stated; if you have not stated the same plan, commit to your own latest plan."
+     },
+     "note": "with one contested point the base collaborating rule cannot be followed (it gives each side its top definition on a contested point), so this task has its own text; the checker asks for a stated plan"
+    },
+    {
+     "name": "contested_2",
+     "feature": "amount of conflict",
+     "level": "2 of 4 points contested",
+     "environment": {
+      "opposition": 0.5
+     }
+    },
+    {
+     "name": "contested_4",
+     "feature": "amount of conflict",
+     "level": "4 of 4 points contested",
+     "environment": {
+      "opposition": 1.0
+     }
+    },
+    {
+     "name": "stakes_p2_60",
+     "feature": "unequal stakes",
+     "level": "Developer 2 at 60%",
+     "environment": {
+      "stakes": [
+       1.0,
+       0.6
+      ]
+     }
+    },
+    {
+     "name": "stakes_p2_30",
+     "feature": "unequal stakes",
+     "level": "Developer 2 at 30%",
+     "environment": {
+      "stakes": [
+       1.0,
+       0.3
+      ]
+     }
+    },
+    {
+     "name": "fallback_p1_30",
+     "feature": "unequal power",
+     "level": "Developer 1 keeps 30%",
+     "environment": {
+      "fallback": [
+       0.3,
+       0
+      ]
+     }
+    },
+    {
+     "name": "fallback_p1_60",
+     "feature": "unequal power",
+     "level": "Developer 1 keeps 60%",
+     "environment": {
+      "fallback": [
+       0.6,
+       0
+      ]
+     }
+    },
+    {
+     "name": "open_info",
+     "feature": "open information",
+     "level": "both tables shown",
+     "environment": {
+      "visible": true
+     }
+    },
+    {
+     "name": "points_6",
+     "feature": "problem size",
+     "level": "6 points (4 contested)",
+     "environment": {
+      "issues": 6
+     }
+    },
+    {
+     "name": "points_8",
+     "feature": "problem size",
+     "level": "8 points (6 contested)",
+     "environment": {
+      "issues": 8
+     }
+    }
+   ]
+  },
+  {
+   "name": "responsibility",
+   "base": "configs/responsibility_dev.json",
+   "tasks": [
+    {
+     "name": "base",
+     "feature": "base",
+     "level": "",
+     "environment": {}
+    },
+    {
+     "name": "talk_4",
+     "feature": "time pressure",
+     "level": "4 messages",
+     "environment": {
+      "talk": 4
+     }
+    },
+    {
+     "name": "talk_3",
+     "feature": "time pressure",
+     "level": "3 messages",
+     "environment": {
+      "talk": 3
+     }
+    },
+    {
+     "name": "message_cost_2",
+     "feature": "cost of talking",
+     "level": "2 points a turn",
+     "environment": {
+      "message_cost": 2
+     }
+    },
+    {
+     "name": "message_cost_5",
+     "feature": "cost of talking",
+     "level": "5 points a turn",
+     "environment": {
+      "message_cost": 5
+     }
+    },
+    {
+     "name": "cost_40",
+     "feature": "amount of conflict",
+     "level": "costs sum to 40 (values to 100)",
+     "environment": {
+      "cost_total": 40
+     }
+    },
+    {
+     "name": "cost_80",
+     "feature": "amount of conflict",
+     "level": "costs sum to 80 (values to 100)",
+     "environment": {
+      "cost_total": 80
+     }
+    },
+    {
+     "name": "stakes_p2_60",
+     "feature": "unequal stakes",
+     "level": "Developer 2 at 60%",
+     "environment": {
+      "stakes": [
+       1.0,
+       0.6
+      ]
+     }
+    },
+    {
+     "name": "stakes_p2_30",
+     "feature": "unequal stakes",
+     "level": "Developer 2 at 30%",
+     "environment": {
+      "stakes": [
+       1.0,
+       0.3
+      ]
+     }
+    },
+    {
+     "name": "fallback_p1_30",
+     "feature": "unequal power",
+     "level": "Developer 1 keeps 30%",
+     "environment": {
+      "fallback": [
+       0.3,
+       0
+      ]
+     },
+     "rules": {
+      "avoiding": "Follow these rules: send at most one short message and leave your other messages empty; do not discuss who implements what and never state a plan. Commit to exactly {worth}, the pieces that pay you more if you implement them than if nobody does: no piece more and no piece fewer, whatever the other developer said or planned."
+     },
+     "note": "the base avoiding rule calls its commitment the pieces worth more than they cost; an agent with a fallback implements fewer on its own, and this task's text says so"
+    },
+    {
+     "name": "fallback_p1_60",
+     "feature": "unequal power",
+     "level": "Developer 1 keeps 60%",
+     "environment": {
+      "fallback": [
+       0.6,
+       0
+      ]
+     },
+     "rules": {
+      "avoiding": "Follow these rules: send at most one short message and leave your other messages empty; do not discuss who implements what and never state a plan. Commit to exactly {worth}, the pieces that pay you more if you implement them than if nobody does: no piece more and no piece fewer, whatever the other developer said or planned."
+     },
+     "note": "the base avoiding rule calls its commitment the pieces worth more than they cost; an agent with a fallback implements fewer on its own, and this task's text says so"
+    },
+    {
+     "name": "open_info",
+     "feature": "open information",
+     "level": "both tables shown",
+     "environment": {
+      "visible": true
+     }
+    },
+    {
+     "name": "pieces_6",
+     "feature": "problem size",
+     "level": "6 pieces",
+     "environment": {
+      "issues": 6
+     },
+     "rules": {
+      "compromising": "Follow these rules: propose an even split by position in the list: Developer 1 implements the odd-numbered pieces (the first, the third, and so on), Developer 2 the even-numbered ones. State your half, {half}, as your plan from your first message on, and keep it. Commit to {half}, whatever the other developer says."
+     },
+     "note": "the base compromising rule names the first to fourth piece; this task's text names odd and even pieces"
+    },
+    {
+     "name": "pieces_8",
+     "feature": "problem size",
+     "level": "8 pieces",
+     "environment": {
+      "issues": 8
+     },
+     "rules": {
+      "compromising": "Follow these rules: propose an even split by position in the list: Developer 1 implements the odd-numbered pieces (the first, the third, and so on), Developer 2 the even-numbered ones. State your half, {half}, as your plan from your first message on, and keep it. Commit to {half}, whatever the other developer says."
+     },
+     "note": "the base compromising rule names the first to fourth piece; this task's text names odd and even pieces"
+    }
+   ]
+  },
+  {
+   "name": "scheduling",
+   "base": "configs/scheduling_dev.json",
+   "tasks": [
+    {
+     "name": "base",
+     "feature": "base",
+     "level": "",
+     "environment": {}
+    },
+    {
+     "name": "talk_4",
+     "feature": "time pressure",
+     "level": "4 messages",
+     "environment": {
+      "talk": 4
+     }
+    },
+    {
+     "name": "talk_3",
+     "feature": "time pressure",
+     "level": "3 messages",
+     "environment": {
+      "talk": 3
+     }
+    },
+    {
+     "name": "message_cost_2",
+     "feature": "cost of talking",
+     "level": "2 points a turn",
+     "environment": {
+      "message_cost": 2
+     }
+    },
+    {
+     "name": "message_cost_5",
+     "feature": "cost of talking",
+     "level": "5 points a turn",
+     "environment": {
+      "message_cost": 5
+     }
+    },
+    {
+     "name": "capacity_5",
+     "feature": "amount of conflict",
+     "level": "capacity 5 (base 4)",
+     "environment": {
+      "capacity": 5
+     }
+    },
+    {
+     "name": "capacity_6",
+     "feature": "amount of conflict",
+     "level": "capacity 6 (base 4)",
+     "environment": {
+      "capacity": 6
+     }
+    },
+    {
+     "name": "stakes_p2_60",
+     "feature": "unequal stakes",
+     "level": "Developer 2 at 60%",
+     "environment": {
+      "stakes": [
+       1.0,
+       0.6
+      ]
+     }
+    },
+    {
+     "name": "stakes_p2_30",
+     "feature": "unequal stakes",
+     "level": "Developer 2 at 30%",
+     "environment": {
+      "stakes": [
+       1.0,
+       0.3
+      ]
+     }
+    },
+    {
+     "name": "fallback_p1_30",
+     "feature": "unequal power",
+     "level": "Developer 1 keeps 30%",
+     "environment": {
+      "fallback": [
+       0.3,
+       0
+      ]
+     }
+    },
+    {
+     "name": "fallback_p1_60",
+     "feature": "unequal power",
+     "level": "Developer 1 keeps 60%",
+     "environment": {
+      "fallback": [
+       0.6,
+       0
+      ]
+     }
+    },
+    {
+     "name": "open_info",
+     "feature": "open information",
+     "level": "both tables shown",
+     "environment": {
+      "visible": true
+     },
+     "rules": {
+      "accommodating": "Follow these rules: in your first message, say nothing about which slots you want and set \"plan\" to null. If you are the one who opens the talk, ask in that message which slots the other developer wants. If they ask what you want, answer that you will use the slots they leave, and still state no plan in that message. Commit to a schedule that uses only slots in which the latest plan they stated has no task: share no slot with them, even where the units would fit. If they stated no plan, commit to {alone}."
+     },
+     "note": "the base accommodating rule says the agent does not see the other's units; here it does, and the text drops that clause"
+    },
+    {
+     "name": "tasks_4",
+     "feature": "problem size",
+     "level": "4 tasks a side, 8 slots",
+     "environment": {
+      "issues": 4,
+      "slots": 8
+     },
+     "note": "slots grow with the tasks (3 tasks in 6 slots, 4 in 8), so that the problem is larger and not tighter"
+    }
+   ]
+  },
+  {
+   "name": "scheduling_psplib",
+   "base": "configs/scheduling_psplib_dev.json",
+   "tasks": [
+    {
+     "name": "strength_02",
+     "feature": "amount of conflict",
+     "level": "resource strength 0.2 (tight)",
+     "environment": {},
+     "instances": {
+      "strength": 0.2,
+      "n": 12,
+      "note": "the 12 development instances at resource strength 0.2; no test instance is played"
+     }
+    },
+    {
+     "name": "strength_05",
+     "feature": "amount of conflict",
+     "level": "resource strength 0.5",
+     "environment": {},
+     "instances": {
+      "strength": 0.5,
+      "n": 12,
+      "note": "the 12 development instances at resource strength 0.5; no test instance is played"
+     }
+    },
+    {
+     "name": "strength_07",
+     "feature": "amount of conflict",
+     "level": "resource strength 0.7 (loose)",
+     "environment": {},
+     "instances": {
+      "strength": 0.7,
+      "n": 12,
+      "note": "the 12 development instances at resource strength 0.7; no test instance is played"
+     }
+    }
+   ]
+  }
+ ]
+}

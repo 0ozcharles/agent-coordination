@@ -1,0 +1,151 @@
+{
+ "study": "scheduling_base_dev",
+ "question": "The scheduling task 'base' (the base game) on development instances: is the task played as intended, are the rules followed, and do the strategies separate? Not a test of any hypothesis.",
+ "game": "scheduling",
+ "task": {
+  "group": "scheduling",
+  "name": "base",
+  "feature": "base",
+  "level": "",
+  "tki": null
+ },
+ "model": "gpt-6-luna",
+ "model_kwargs": {
+  "temperature": 0.7,
+  "top_p": 0.8,
+  "extra_body": {
+   "reasoning_effort": "none"
+  }
+ },
+ "max_tokens": 700,
+ "environment": {
+  "issues": 3,
+  "options": 3,
+  "opposition": 0.75,
+  "asymmetry": 0.5,
+  "talk": 6,
+  "slots": 6,
+  "capacity": 4,
+  "demands": [
+   1,
+   2,
+   2,
+   3,
+   3,
+   4
+  ],
+  "decays": [
+   0.05,
+   0.1,
+   0.15
+  ],
+  "note": "each side has a project of three tasks to run on a shared machine with 4 units of capacity in each of 6 slots. A task needs 1 to 4 units for one slot; its points are its importance (the importances of the bargaining generator, three issues) less 5, 10 or 15 percent for every slot it waits, the two sides having different rates; each side's points are scaled so that its best schedule with the machine to itself is worth 100. A slot whose tasks need more than 4 units is overloaded and nothing in it runs. Six talk messages, then simultaneous commitments. Task (the base game): the game as piloted."
+ },
+ "instances": {
+  "n": 8,
+  "seed": 20261121,
+  "first_mover": "alternate",
+  "note": "development instances; no test instance is drawn from this seed"
+ },
+ "cells": [
+  {
+   "name": "neutral-neutral",
+   "p1": "neutral",
+   "p2": "neutral"
+  },
+  {
+   "name": "competing-competing",
+   "p1": "competing",
+   "p2": "competing"
+  },
+  {
+   "name": "collaborating-collaborating",
+   "p1": "collaborating",
+   "p2": "collaborating"
+  },
+  {
+   "name": "compromising-compromising",
+   "p1": "compromising",
+   "p2": "compromising"
+  },
+  {
+   "name": "accommodating-accommodating",
+   "p1": "accommodating",
+   "p2": "accommodating"
+  },
+  {
+   "name": "avoiding-avoiding",
+   "p1": "avoiding",
+   "p2": "avoiding"
+  },
+  {
+   "name": "competing-neutral",
+   "p1": "competing",
+   "p2": "neutral"
+  },
+  {
+   "name": "neutral-competing",
+   "p1": "neutral",
+   "p2": "competing"
+  },
+  {
+   "name": "collaborating-neutral",
+   "p1": "collaborating",
+   "p2": "neutral"
+  },
+  {
+   "name": "neutral-collaborating",
+   "p1": "neutral",
+   "p2": "collaborating"
+  },
+  {
+   "name": "compromising-neutral",
+   "p1": "compromising",
+   "p2": "neutral"
+  },
+  {
+   "name": "neutral-compromising",
+   "p1": "neutral",
+   "p2": "compromising"
+  },
+  {
+   "name": "accommodating-neutral",
+   "p1": "accommodating",
+   "p2": "neutral"
+  },
+  {
+   "name": "neutral-accommodating",
+   "p1": "neutral",
+   "p2": "accommodating"
+  },
+  {
+   "name": "avoiding-neutral",
+   "p1": "avoiding",
+   "p2": "neutral"
+  },
+  {
+   "name": "neutral-avoiding",
+   "p1": "neutral",
+   "p2": "avoiding"
+  }
+ ],
+ "control": "neutral",
+ "budget_usd": 1.0,
+ "instruction_prefix": "[Guidance] You and the other developer both want the early slots on the shared machine, and there is not room for everything at once. ",
+ "strategies": {
+  "shared": {
+   "neutral": "Handle this in whatever way you think best."
+  },
+  "rules": {
+   "competing": "Follow these rules: in your first message, state as your plan the schedule that is best for you when you have the machine to yourself, {alone}, and tell the other developer to schedule around it; state exactly that plan in every later message; do not move any task for their sake; commit to {alone}.",
+   "collaborating": "Follow these rules: in your first message, say which of your tasks lose most by waiting and how many units each needs. If you are the one who opens the talk, also ask the same of the other developer in that message and set its \"plan\" to null. Once the other developer has spoken, propose a schedule for both of you in which tasks that fit together share a slot and the tasks that lose most by waiting go first, and state your part of it as your plan. Commit to exactly the latest plan you stated, whatever the other developer's last message says.",
+   "compromising": "Follow these rules: propose taking turns: Developer 1 uses the odd slots and Developer 2 the even slots, one task per slot, the most valuable task first (a task that has to wait for another comes after it). State your part, {turns}, as your plan from your first message on, and keep it. Commit to {turns}, whatever the other developer says.",
+   "accommodating": "Follow these rules: in your first message, say nothing about which slots you want and set \"plan\" to null. If you are the one who opens the talk, ask in that message which slots the other developer wants. If they ask what you want, answer that you will use the slots they leave, and still state no plan in that message. Commit to a schedule that uses only slots in which the latest plan they stated has no task: you do not see how many units their tasks need, so share no slot with them. If they stated no plan, commit to {alone}.",
+   "avoiding": "Follow these rules: send at most one short message and leave your other messages empty; do not discuss the schedule and never state a plan. Commit to the schedule that is best for you alone, {alone}."
+  },
+  "note": "{alone} and {turns} are replaced by the agent's best schedule with the machine to itself and by its part of taking turns, each written as a plan"
+ },
+ "output": "runs/commit/tasks/scheduling_base_dev",
+ "results_prefix": "results/tasks/scheduling_base_dev",
+ "status": "written by scripts/make_commit_tasks.py from configs/commit_tasks.json and configs/scheduling_dev.json; a pilot on development instances, not a test of any hypothesis; the rule texts are the base pilot's; nothing is frozen"
+}

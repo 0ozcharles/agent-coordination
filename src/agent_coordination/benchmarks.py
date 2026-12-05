@@ -1,4 +1,5 @@
-"""Reductions of three external negotiation benchmarks to the bargaining environment's instance format.
+"""Reductions of three external negotiation benchmarks to the bargaining environment's instance format, and of a
+project scheduling library to the scheduling game's.
 
 CaSiNo (Chawla et al., NAACL 2021; CC BY 4.0): two campers split three packages each of food, water and firewood.
 A camper's packages of its high-, medium- and low-priority item are worth 5, 4 and 3 points each (36 at most) and a
@@ -19,14 +20,38 @@ drawn with a fixed seed. Each kind of item is a decision over how many of it go 
 a kind one side values at nothing is not contested. The instance file is derived from the benchmark and carries its
 non-commercial licence.
 
-Run as a module to write data/bargain_casino_instances.json, data/bargain_deliberation_instances.json and
-data/bargain_dond_instances.json (the last two need the benchmarks' files under external/).
+PSPLIB (Kolisch and Sprecher, EJOR 1997; public for research): the single-mode set j30, 480 projects of 30
+activities with durations, requests of four renewable resources, the resources' availabilities and a precedence
+network, ten projects for each of 48 settings of the generator ProGen. A project becomes one instance of the
+scheduling game (commit.py): one of its resources is the shared machine; six of the activities that use it are the
+tasks, three for each developer, with their requests as the units they need; a task must run after another where the
+project's network puts it after that one (directly or through other activities), and the two developers' activities
+are chosen so that none precedes one of the other's, which leaves the resource as the only thing they contend for.
+Every task takes one slot; an activity's duration is kept as its weight, so a task's points are its share of the
+working time of the developer's three activities, less 5, 10 or 15 percent for every slot it waits (two different
+rates, drawn for the two developers). The capacity is not the project's availability, which was set for thirty
+activities and leaves six of them almost free of each other: it is set as ProGen sets it, at the project's own
+resource strength RS, K = Kmin + RS (Kmax - Kmin), where Kmin is the largest request among the six tasks and Kmax the
+most units any slot needs when every task runs as early as its order allows. RS is 0.2, 0.5 or 0.7 by the project's
+setting (the tight, the medium and the loose level); the projects with RS = 1 have no resource conflict by
+construction and are left out. Resource, activities and rates are drawn with a fixed seed until the two developers'
+best schedules alone overload a slot, the condition for there being a conflict between them; a project where 200
+draws on each resource find none is dropped. The tenth project of each setting is a development instance, the others
+are test instances.
+
+Run as a module to write data/bargain_casino_instances.json, data/bargain_deliberation_instances.json,
+data/bargain_dond_instances.json and data/scheduling_psplib_instances.json (the last three need the benchmarks' files
+under external/).
 """
 import itertools
 import json
 import random
 import re
+import zipfile
 from pathlib import Path
+
+from . import commit
+from .bargain import AGENTS
 
 ROOT = Path(__file__).resolve().parents[2]
 MIDDLE_NOTE = ("Where a decision has more than three options, 'the middle option' in any guidance means an option between "
@@ -198,6 +223,111 @@ def dond_instances(scenarios=None, n=DOND_SAMPLE, seed=DOND_SEED):
     return [dond_instance(*s) for s in sorted(random.Random(seed).sample(distinct, n))]
 
 
+# ---------------------------------------------------------------- PSPLIB
+
+PSPLIB_ZIP = ROOT / "external" / "psplib" / "j30.sm.zip"   # "Single Mode Data Sets", set j30, ZIP, of www.om-db.wi.tum.de/psplib
+PSPLIB_SEED = 20261201
+PSPLIB_ENV = {"talk": 6, "slots": 6}      # the scheduling game the instances are made for
+PSPLIB_DECAYS = [0.05, 0.1, 0.15]
+PSPLIB_TRIES = 200
+PSPLIB_DEV_REPLICATE = 10
+PSPLIB_STRENGTH = [0.2, 0.5, 0.7, 1.0]    # the resource strength of setting c of the j30 set is entry (c - 1) % 4: read off the
+                                          # availabilities of the 480 projects, which follow ProGen's formula at these values
+
+
+def psplib_project(text):
+    """One single-mode PSPLIB file: each job's successors, duration and requests, and the resources' availabilities."""
+    lines = text.splitlines()
+    at = lambda head: next(i for i, line in enumerate(lines) if line.startswith(head))
+    jobs = int(lines[at("jobs (incl. supersource/sink )")].split(":")[1])
+    succ, duration, request = {}, {}, {}
+    for line in lines[at("PRECEDENCE RELATIONS") + 2: at("PRECEDENCE RELATIONS") + 2 + jobs]:
+        f = [int(x) for x in line.split()]
+        succ[f[0]] = f[3: 3 + f[2]]
+    for line in lines[at("REQUESTS/DURATIONS") + 3: at("REQUESTS/DURATIONS") + 3 + jobs]:
+        f = [int(x) for x in line.split()]
+        duration[f[0]], request[f[0]] = f[2], f[3:]
+    return {"succ": succ, "duration": duration, "request": request,
+            "capacity": [int(x) for x in lines[at("RESOURCEAVAILABILITIES") + 2].split()]}
+
+
+def psplib_after(succ):
+    """For every job, the jobs that come after it in the network, directly or through others."""
+    after = {}
+
+    def walk(j):
+        if j not in after:
+            after[j] = set()
+            for nxt in succ[j]:
+                after[j] |= {nxt} | walk(nxt)
+        return after[j]
+
+    for j in succ:
+        walk(j)
+    return after
+
+
+def psplib_instance(name, project, seed=PSPLIB_SEED):
+    """The scheduling instance of one project, or None when no draw gives a conflict."""
+    rng, after = random.Random(f"{seed}/{name}"), psplib_after(project["succ"])
+    cell, replicate = (int(x) for x in re.fullmatch(r"j30(\d+)_(\d+)", name).groups())
+    strength = PSPLIB_STRENGTH[(cell - 1) % 4]
+    if strength == 1:
+        return None
+    for r in rng.sample(range(len(project["capacity"])), len(project["capacity"])):
+        uses = [j for j in sorted(project["duration"]) if project["duration"][j] > 0 and project["request"][j][r] > 0]
+        for _ in range(PSPLIB_TRIES if len(uses) >= 6 else 0):
+            first = sorted(rng.sample(uses, 3))
+            free = [j for j in uses if j not in first and not any(j in after[i] or i in after[j] for i in first)]
+            if len(free) < 3:
+                continue
+            jobs = dict(zip(AGENTS, rng.sample([first, sorted(rng.sample(free, 3))], 2)))
+            decay = dict(zip(AGENTS, rng.sample(PSPLIB_DECAYS, 2)))
+            duration = {a: [project["duration"][j] for j in jobs[a]] for a in AGENTS}
+            demand = {a: [project["request"][j][r] for j in jobs[a]] for a in AGENTS}
+            before = {a: [[x, y] for x, i in enumerate(jobs[a]) for y, j in enumerate(jobs[a]) if j in after[i]] for a in AGENTS}
+            early = [0] * PSPLIB_ENV["slots"]   # the units each slot needs when every task runs as early as its order allows
+            for a in AGENTS:
+                depth = []
+                for y in range(3):  # jobs are numbered in the order of the network, so a task's predecessors come first
+                    depth.append(max((depth[x] + 1 for x, later in before[a] if later == y), default=0))
+                    early[depth[y]] += demand[a][y]
+            low = max(max(demand[a]) for a in AGENTS)
+            record = {"source": f"psplib/j30/{name}", "benchmark": "psplib", "cell": cell, "replicate": replicate,
+                      "split": "dev" if replicate == PSPLIB_DEV_REPLICATE else "test", "resource": f"R{r + 1}", "strength": strength,
+                      "capacity": low + int(strength * (max(early) - low) + 0.5), "availability": project["capacity"][r],
+                      "jobs": jobs, "duration": duration, "demand": demand, "before": before,
+                      "importance": {a: [round(100 * d / sum(duration[a]), 1) for d in duration[a]] for a in AGENTS}, "decay": decay}
+            # the cheap test first (no reference points), then the same test on the instance as the game builds it
+            light = {"game": "scheduling", "k": 3, "slots": PSPLIB_ENV["slots"], "capacity": record["capacity"], "demand": record["demand"],
+                     "before": record["before"], "table": {a: [[w * (1 - decay[a] * t) for t in range(PSPLIB_ENV["slots"])]
+                                                               for w in record["importance"][a]] for a in AGENTS}}
+            if psplib_conflict(light) and psplib_conflict(commit.make(PSPLIB_ENV, "scheduling", record["source"], 0, "p1", given=record)):
+                return record
+    return None
+
+
+def psplib_conflict(inst):
+    """Whether the two developers' best schedules alone overload a slot between them."""
+    return any(units > inst["capacity"] for units in commit.loads(inst, {a: commit.alone(inst, a) for a in AGENTS}))
+
+
+def psplib_instances(path=PSPLIB_ZIP, seed=PSPLIB_SEED):
+    """One instance for every project of the archive that gives one: the development instances, then the test
+    instances, each split in an order drawn with the seed that takes the three levels of resource strength in turn,
+    so that the first n records of a split are a sample of it with the levels in equal numbers."""
+    with zipfile.ZipFile(path) as archive:
+        names = sorted(n[:-3] for n in archive.namelist() if re.fullmatch(r"j30\d+_\d+\.sm", n))
+        found = [psplib_instance(n, psplib_project(archive.read(n + ".sm").decode("latin-1")), seed) for n in names]
+    records = [r for r in found if r]
+    random.Random(seed).shuffle(records)
+    out = []
+    for split in ("dev", "test"):
+        levels = [[r for r in records if r["split"] == split and r["strength"] == x] for x in PSPLIB_STRENGTH]
+        out += [r for group in itertools.zip_longest(*levels) for r in group if r]
+    return out, len(names)
+
+
 def main():
     out = ROOT / "data"
     casino = casino_instances()
@@ -211,6 +341,14 @@ def main():
         print(f"dond: {len(dond)} instances of {len(set(dond_scenarios()))} scenarios")
     else:
         print(f"dond: {DOND_FILE} is not there; data/bargain_dond_instances.json left as it is")
+    if PSPLIB_ZIP.is_file():
+        psplib, projects = psplib_instances()
+        (out / "scheduling_psplib_instances.json").write_text(json.dumps(psplib, indent=1) + "\n")
+        count = lambda split, x: sum(r["split"] == split and r["strength"] == x for r in psplib)
+        print(f"psplib: {len(psplib)} instances of {projects} projects; development / test at resource strength "
+              + ", ".join(f"{x}: {count('dev', x)} / {count('test', x)}" for x in PSPLIB_STRENGTH[:3]))
+    else:
+        print(f"psplib: {PSPLIB_ZIP} is not there; data/scheduling_psplib_instances.json left as it is")
 
 
 if __name__ == "__main__":

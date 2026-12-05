@@ -1,0 +1,212 @@
+{
+ "interface_base_dev": {
+  "first_round": {
+   "middle": 18,
+   "points": 32,
+   "followed": 26,
+   "agents": 32
+  },
+  "now": {
+   "middle": 0,
+   "points": 32,
+   "followed": 32,
+   "agents": 32
+  }
+ },
+ "interface_talk_4_dev": {
+  "first_round": {
+   "middle": 21,
+   "points": 32,
+   "followed": 27,
+   "agents": 32
+  },
+  "now": {
+   "middle": 0,
+   "points": 32,
+   "followed": 32,
+   "agents": 32
+  }
+ },
+ "interface_talk_3_dev": {
+  "first_round": {
+   "middle": 22,
+   "points": 32,
+   "followed": 26,
+   "agents": 32
+  },
+  "now": {
+   "middle": 4,
+   "points": 32,
+   "followed": 27,
+   "agents": 32
+  }
+ },
+ "interface_message_cost_2_dev": {
+  "first_round": {
+   "middle": 15,
+   "points": 32,
+   "followed": 18,
+   "agents": 32
+  },
+  "now": {
+   "middle": 6,
+   "points": 32,
+   "followed": 28,
+   "agents": 32
+  }
+ },
+ "interface_message_cost_5_dev": {
+  "first_round": {
+   "middle": 19,
+   "points": 32,
+   "followed": 14,
+   "agents": 32
+  },
+  "now": {
+   "middle": 3,
+   "points": 32,
+   "followed": 30,
+   "agents": 32
+  }
+ },
+ "interface_contested_1_dev": {
+  "first_round": {
+   "middle": 61,
+   "points": 96,
+   "followed": 25,
+   "agents": 32
+  },
+  "now": {
+   "middle": 3,
+   "points": 96,
+   "followed": 31,
+   "agents": 32
+  }
+ },
+ "interface_contested_2_dev": {
+  "first_round": {
+   "middle": 37,
+   "points": 64,
+   "followed": 26,
+   "agents": 32
+  },
+  "now": {
+   "middle": 6,
+   "points": 64,
+   "followed": 29,
+   "agents": 32
+  }
+ },
+ "interface_contested_4_dev": {
+  "first_round": {
+   "middle": 0,
+   "points": 0,
+   "followed": 27,
+   "agents": 32
+  },
+  "now": {
+   "middle": 0,
+   "points": 0,
+   "followed": 32,
+   "agents": 32
+  }
+ },
+ "interface_stakes_p2_60_dev": {
+  "first_round": {
+   "middle": 22,
+   "points": 32,
+   "followed": 30,
+   "agents": 32
+  },
+  "now": {
+   "middle": 7,
+   "points": 32,
+   "followed": 27,
+   "agents": 32
+  }
+ },
+ "interface_stakes_p2_30_dev": {
+  "first_round": {
+   "middle": 18,
+   "points": 32,
+   "followed": 31,
+   "agents": 32
+  },
+  "now": {
+   "middle": 2,
+   "points": 32,
+   "followed": 31,
+   "agents": 32
+  }
+ },
+ "interface_fallback_p1_30_dev": {
+  "first_round": {
+   "middle": 21,
+   "points": 32,
+   "followed": 29,
+   "agents": 32
+  },
+  "now": {
+   "middle": 1,
+   "points": 32,
+   "followed": 31,
+   "agents": 32
+  }
+ },
+ "interface_fallback_p1_60_dev": {
+  "first_round": {
+   "middle": 26,
+   "points": 32,
+   "followed": 27,
+   "agents": 32
+  },
+  "now": {
+   "middle": 0,
+   "points": 32,
+   "followed": 29,
+   "agents": 32
+  }
+ },
+ "interface_open_info_dev": {
+  "first_round": {
+   "middle": 28,
+   "points": 32,
+   "followed": 30,
+   "agents": 32
+  },
+  "now": {
+   "middle": 7,
+   "points": 32,
+   "followed": 25,
+   "agents": 32
+  }
+ },
+ "interface_points_6_dev": {
+  "first_round": {
+   "middle": 54,
+   "points": 64,
+   "followed": 30,
+   "agents": 32
+  },
+  "now": {
+   "middle": 8,
+   "points": 64,
+   "followed": 27,
+   "agents": 32
+  }
+ },
+ "interface_points_8_dev": {
+  "first_round": {
+   "middle": 43,
+   "points": 64,
+   "followed": 24,
+   "agents": 32
+  },
+  "now": {
+   "middle": 7,
+   "points": 64,
+   "followed": 28,
+   "agents": 32
+  }
+ }
+}

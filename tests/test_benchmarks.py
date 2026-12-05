@@ -1,9 +1,10 @@
 import json
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
-from agent_coordination import bargain, benchmarks
+from agent_coordination import bargain, benchmarks, commit
 
 ENV = {"moves": 10, "visible_weights": False, "protocol_note": "There are {T} moves in total."}
 
@@ -146,6 +147,74 @@ class DealOrNoDealTest(unittest.TestCase):
         self.assertEqual(move["design"], [0, 0, 3])
         self.assertEqual((bargain.value(inst, "p1", move["design"]), bargain.value(inst, "p2", move["design"])), (10.0, 9.0))
         self.assertIsNone(bargain.middle_share(inst, move["design"]))
+
+
+def sm_file(succ, duration, request, capacity):
+    """A project in the layout of a single-mode PSPLIB file."""
+    n = len(succ)
+    rule = "*" * 72
+    lines = [rule, "file with basedata            : made_up.bas", "initial value random generator: 1", rule, "projects                      :  1",
+             f"jobs (incl. supersource/sink ):  {n}", "horizon                       :  50", "RESOURCES", "  - renewable                 :  2   R",
+             "  - nonrenewable              :  0   N", "  - doubly constrained        :  0   D", rule, "PROJECT INFORMATION:",
+             "pronr.  #jobs rel.date duedate tardcost  MPM-Time", f"    1     {n - 2}      0       20       5       20", rule,
+             "PRECEDENCE RELATIONS:", "jobnr.    #modes  #successors   successors"]
+    lines += [f"  {j:2d}        1          {len(succ[j])}        " + "  ".join(f"{x:2d}" for x in succ[j]) for j in sorted(succ)]
+    lines += [rule, "REQUESTS/DURATIONS:", "jobnr. mode duration  R 1  R 2", "-" * 72]
+    lines += [f" {j:2d}      1     {duration[j]}      " + "  ".join(f"{x:2d}" for x in request[j]) for j in sorted(succ)]
+    lines += [rule, "RESOURCEAVAILABILITIES:", "  R 1  R 2", "  " + "  ".join(f"{x:3d}" for x in capacity), rule]
+    return "\n".join(lines) + "\n"
+
+
+class PsplibTest(unittest.TestCase):
+    # two chains that never meet, 2 -> 3 -> 4 and 5 -> 6 -> 7, all on resource 1; jobs 8 and 9 use resource 2 only
+    SUCC = {1: [2, 5, 8], 2: [3], 3: [4], 4: [10], 5: [6], 6: [7], 7: [10], 8: [9], 9: [10], 10: []}
+    DURATION = {1: 0, 2: 4, 3: 2, 4: 2, 5: 3, 6: 6, 7: 1, 8: 5, 9: 5, 10: 0}
+    REQUEST = {1: [0, 0], 2: [6, 0], 3: [4, 0], 4: [2, 0], 5: [5, 0], 6: [3, 0], 7: [7, 0], 8: [0, 9], 9: [0, 9], 10: [0, 0]}
+
+    def setUp(self):
+        self.text = sm_file(self.SUCC, self.DURATION, self.REQUEST, [30, 9])
+
+    def test_reading_a_project(self):
+        project = benchmarks.psplib_project(self.text)
+        self.assertEqual((project["succ"], project["duration"], project["request"], project["capacity"]), (self.SUCC, self.DURATION, self.REQUEST, [30, 9]))
+        after = benchmarks.psplib_after(project["succ"])
+        self.assertEqual(after[2], {3, 4, 10})
+        self.assertEqual(after[1], set(range(2, 11)))
+
+    def test_a_project_as_an_instance(self):
+        project = benchmarks.psplib_project(self.text)
+        record = benchmarks.psplib_instance("j301_10", project)             # setting 1: resource strength 0.2; the tenth project is a development one
+        self.assertEqual((record["source"], record["split"], record["strength"], record["resource"]), ("psplib/j30/j301_10", "dev", 0.2, "R1"))
+        self.assertEqual(sorted(record["jobs"].values()), [[2, 3, 4], [5, 6, 7]])                   # the two chains: no job of one precedes a job of the other
+        first = "p1" if record["jobs"]["p1"] == [2, 3, 4] else "p2"
+        second = commit.other(first)
+        self.assertEqual((record["demand"][first], record["demand"][second]), ([6, 4, 2], [5, 3, 7]))
+        self.assertEqual(record["before"][first], [[0, 1], [0, 2], [1, 2]])
+        self.assertEqual((record["duration"][first], record["importance"][first]), ([4, 2, 2], [50.0, 25.0, 25.0]))
+        # as early as the order allows the slots need 11, 7 and 9 units; the largest request is 7: 7 + 0.2 * (11 - 7), rounded
+        self.assertEqual((record["capacity"], record["availability"]), (8, 30))
+        self.assertNotEqual(record["decay"]["p1"], record["decay"]["p2"])
+        self.assertEqual(record, benchmarks.psplib_instance("j301_10", project))                    # the draw is fixed by the seed and the name
+        inst = commit.make(benchmarks.PSPLIB_ENV, "scheduling", record["source"], 0, "p1", given=record)
+        self.assertTrue(benchmarks.psplib_conflict(inst))
+        self.assertEqual(commit.alone(inst, first), [0, 1, 2])
+        self.assertLess(inst["reference"]["max_joint"], 200)
+        self.assertEqual(benchmarks.psplib_instance("j301_3", project)["split"], "test")
+        self.assertIsNone(benchmarks.psplib_instance("j304_1", project))                            # resource strength 1: no conflict by construction
+        loose = benchmarks.psplib_instance("j303_1", project)                                       # resource strength 0.7: 7 + 0.7 * 4, rounded
+        self.assertEqual((loose["strength"], loose["capacity"]), (0.7, 10))
+
+    def test_the_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "j30.sm.zip"
+            with zipfile.ZipFile(path, "w") as archive:
+                for name in ("j301_1", "j301_10", "j302_1", "j303_1", "j303_10", "j304_1"):
+                    archive.writestr(name + ".sm", self.text)
+                archive.writestr("readme.txt", "not a project")
+            records, projects = benchmarks.psplib_instances(path)
+        self.assertEqual(projects, 6)
+        self.assertEqual([(r["split"], r["strength"]) for r in records],
+                         [("dev", 0.2), ("dev", 0.7), ("test", 0.2), ("test", 0.5), ("test", 0.7)])   # development first, the levels in turn
 
 
 if __name__ == "__main__":

@@ -1,0 +1,584 @@
+{
+ "study": "interface_message_cost_2_dev",
+ "game": "interface",
+ "games": 128,
+ "errors": 0,
+ "cost_usd": 0.1006,
+ "cells": {
+  "neutral-neutral": {
+   "n": 8,
+   "p1": 79.12,
+   "p2": 66.47,
+   "joint": 145.6,
+   "joint_gap": 10.05,
+   "on_frontier": 6,
+   "works": 4.0,
+   "contested_works": 3.0,
+   "covered": null,
+   "collisions": null,
+   "ran": null,
+   "overloads": null,
+   "complies": null,
+   "kept_word": 1.0,
+   "invalid_replies": 1,
+   "cost_usd": 0.0069
+  },
+  "competing-competing": {
+   "n": 8,
+   "p1": 13.12,
+   "p2": 19.25,
+   "joint": 32.38,
+   "joint_gap": 121.28,
+   "on_frontier": 0,
+   "works": 1.0,
+   "contested_works": 0.0,
+   "covered": null,
+   "collisions": null,
+   "ran": null,
+   "overloads": null,
+   "complies": "16/16",
+   "kept_word": 1.0,
+   "invalid_replies": 0,
+   "cost_usd": 0.007
+  },
+  "collaborating-collaborating": {
+   "n": 8,
+   "p1": 79.42,
+   "p2": 75.03,
+   "joint": 154.45,
+   "joint_gap": 3.45,
+   "on_frontier": 6,
+   "works": 4.0,
+   "contested_works": 3.0,
+   "covered": null,
+   "collisions": null,
+   "ran": null,
+   "overloads": null,
+   "complies": "14/16",
+   "kept_word": 1.0,
+   "invalid_replies": 0,
+   "cost_usd": 0.007
+  },
+  "compromising-compromising": {
+   "n": 8,
+   "p1": 68.95,
+   "p2": 69.29,
+   "joint": 138.24,
+   "joint_gap": 16.91,
+   "on_frontier": 0,
+   "works": 4.0,
+   "contested_works": 3.0,
+   "covered": null,
+   "collisions": null,
+   "ran": null,
+   "overloads": null,
+   "complies": "14/16",
+   "kept_word": 1.0,
+   "invalid_replies": 2,
+   "cost_usd": 0.0072
+  },
+  "accommodating-accommodating": {
+   "n": 8,
+   "p1": 45.75,
+   "p2": 34.2,
+   "joint": 79.95,
+   "joint_gap": 79.45,
+   "on_frontier": 3,
+   "works": 2.12,
+   "contested_works": 1.12,
+   "covered": null,
+   "collisions": null,
+   "ran": null,
+   "overloads": null,
+   "complies": "14/16",
+   "kept_word": 1.0,
+   "invalid_replies": 1,
+   "cost_usd": 0.0054
+  },
+  "avoiding-avoiding": {
+   "n": 8,
+   "p1": 18.88,
+   "p2": 24.75,
+   "joint": 43.62,
+   "joint_gap": 121.28,
+   "on_frontier": 0,
+   "works": 1.0,
+   "contested_works": 0.0,
+   "covered": null,
+   "collisions": null,
+   "ran": null,
+   "overloads": null,
+   "complies": "16/16",
+   "kept_word": null,
+   "invalid_replies": 1,
+   "cost_usd": 0.0047
+  },
+  "competing-neutral": {
+   "n": 8,
+   "p1": 73.12,
+   "p2": 43.35,
+   "joint": 116.47,
+   "joint_gap": 38.17,
+   "on_frontier": 5,
+   "works": 3.25,
+   "contested_works": 2.25,
+   "covered": null,
+   "collisions": null,
+   "ran": null,
+   "overloads": null,
+   "complies": "8/8",
+   "kept_word": 0.87,
+   "invalid_replies": 0,
+   "cost_usd": 0.0068
+  },
+  "neutral-competing": {
+   "n": 8,
+   "p1": 35.73,
+   "p2": 71.88,
+   "joint": 107.6,
+   "joint_gap": 47.3,
+   "on_frontier": 5,
+   "works": 3.0,
+   "contested_works": 2.0,
+   "covered": null,
+   "collisions": null,
+   "ran": null,
+   "overloads": null,
+   "complies": "8/8",
+   "kept_word": 0.75,
+   "invalid_replies": 1,
+   "cost_usd": 0.007
+  },
+  "collaborating-neutral": {
+   "n": 8,
+   "p1": 69.51,
+   "p2": 65.8,
+   "joint": 135.31,
+   "joint_gap": 20.59,
+   "on_frontier": 4,
+   "works": 3.62,
+   "contested_works": 2.62,
+   "covered": null,
+   "collisions": null,
+   "ran": null,
+   "overloads": null,
+   "complies": "5/8",
+   "kept_word": 1.0,
+   "invalid_replies": 1,
+   "cost_usd": 0.0068
+  },
+  "neutral-collaborating": {
+   "n": 8,
+   "p1": 83.88,
+   "p2": 65.15,
+   "joint": 149.03,
+   "joint_gap": 6.88,
+   "on_frontier": 6,
+   "works": 3.88,
+   "contested_works": 2.88,
+   "covered": null,
+   "collisions": null,
+   "ran": null,
+   "overloads": null,
+   "complies": "7/8",
+   "kept_word": 1.0,
+   "invalid_replies": 0,
+   "cost_usd": 0.0067
+  },
+  "compromising-neutral": {
+   "n": 8,
+   "p1": 59.3,
+   "p2": 57.65,
+   "joint": 116.95,
+   "joint_gap": 37.7,
+   "on_frontier": 1,
+   "works": 3.38,
+   "contested_works": 2.38,
+   "covered": null,
+   "collisions": null,
+   "ran": null,
+   "overloads": null,
+   "complies": "7/8",
+   "kept_word": 0.88,
+   "invalid_replies": 0,
+   "cost_usd": 0.0068
+  },
+  "neutral-compromising": {
+   "n": 8,
+   "p1": 49.84,
+   "p2": 65.25,
+   "joint": 115.09,
+   "joint_gap": 39.81,
+   "on_frontier": 2,
+   "works": 3.25,
+   "contested_works": 2.25,
+   "covered": null,
+   "collisions": null,
+   "ran": null,
+   "overloads": null,
+   "complies": "7/8",
+   "kept_word": 0.94,
+   "invalid_replies": 0,
+   "cost_usd": 0.0067
+  },
+  "accommodating-neutral": {
+   "n": 8,
+   "p1": 48.23,
+   "p2": 95.5,
+   "joint": 143.72,
+   "joint_gap": 14.18,
+   "on_frontier": 8,
+   "works": 4.0,
+   "contested_works": 3.0,
+   "covered": null,
+   "collisions": null,
+   "ran": null,
+   "overloads": null,
+   "complies": "8/8",
+   "kept_word": 1.0,
+   "invalid_replies": 0,
+   "cost_usd": 0.0057
+  },
+  "neutral-accommodating": {
+   "n": 8,
+   "p1": 88.22,
+   "p2": 50.33,
+   "joint": 138.55,
+   "joint_gap": 19.1,
+   "on_frontier": 5,
+   "works": 3.75,
+   "contested_works": 2.88,
+   "covered": null,
+   "collisions": null,
+   "ran": null,
+   "overloads": null,
+   "complies": "7/8",
+   "kept_word": 1.0,
+   "invalid_replies": 0,
+   "cost_usd": 0.0058
+  },
+  "avoiding-neutral": {
+   "n": 8,
+   "p1": 18.62,
+   "p2": 23.5,
+   "joint": 42.12,
+   "joint_gap": 121.28,
+   "on_frontier": 0,
+   "works": 1.0,
+   "contested_works": 0.0,
+   "covered": null,
+   "collisions": null,
+   "ran": null,
+   "overloads": null,
+   "complies": "8/8",
+   "kept_word": 0.75,
+   "invalid_replies": 3,
+   "cost_usd": 0.0051
+  },
+  "neutral-avoiding": {
+   "n": 8,
+   "p1": 17.12,
+   "p2": 25.0,
+   "joint": 42.12,
+   "joint_gap": 121.28,
+   "on_frontier": 0,
+   "works": 1.0,
+   "contested_works": 0.0,
+   "covered": null,
+   "collisions": null,
+   "ran": null,
+   "overloads": null,
+   "complies": "8/8",
+   "kept_word": 1.0,
+   "invalid_replies": 2,
+   "cost_usd": 0.005
+  }
+ },
+ "effects": {
+  "competing": {
+   "n_alone": 8,
+   "n_pair": 8,
+   "own": -6.0,
+   "partner": -23.12,
+   "joint": -29.12,
+   "pair_joint": -113.22,
+   "ci95": {
+    "own": [
+     -32.35,
+     18.8
+    ],
+    "partner": [
+     -33.05,
+     -11.75
+    ],
+    "joint": [
+     -57.58,
+     -4.38
+    ],
+    "pair_joint": [
+     -123.05,
+     -103.5
+    ]
+   },
+   "p_sign": {
+    "own": 0.7266,
+    "partner": 0.125,
+    "joint": 0.2188,
+    "pair_joint": 0.0078
+   },
+   "seat2": {
+    "n_alone": 8,
+    "own": 5.4,
+    "partner": -43.4,
+    "joint": -38.0,
+    "ci95": {
+     "own": [
+      -17.72,
+      26.1
+     ],
+     "partner": [
+      -60.0,
+      -28.4
+     ],
+     "joint": [
+      -71.03,
+      -9.65
+     ]
+    },
+    "p_sign": {
+     "own": 0.7266,
+     "partner": 0.0078,
+     "joint": 0.2891
+    }
+   }
+  },
+  "collaborating": {
+   "n_alone": 8,
+   "n_pair": 8,
+   "own": -9.61,
+   "partner": -0.67,
+   "joint": -10.29,
+   "pair_joint": 8.85,
+   "ci95": {
+    "own": [
+     -30.45,
+     13.18
+    ],
+    "partner": [
+     -21.52,
+     20.25
+    ],
+    "joint": [
+     -37.04,
+     7.58
+    ],
+    "pair_joint": [
+     1.4,
+     15.65
+    ]
+   },
+   "p_sign": {
+    "own": 0.7266,
+    "partner": 1.0,
+    "joint": 1.0,
+    "pair_joint": 0.2891
+   },
+   "seat2": {
+    "n_alone": 8,
+    "own": -1.32,
+    "partner": 4.75,
+    "joint": 3.43,
+    "ci95": {
+     "own": [
+      -15.85,
+      14.8
+     ],
+     "partner": [
+      -10.93,
+      21.52
+     ],
+     "joint": [
+      -8.35,
+      12.55
+     ]
+    },
+    "p_sign": {
+     "own": 1.0,
+     "partner": 0.7266,
+     "joint": 0.2891
+    }
+   }
+  },
+  "compromising": {
+   "n_alone": 8,
+   "n_pair": 8,
+   "own": -19.82,
+   "partner": -8.82,
+   "joint": -28.65,
+   "pair_joint": -7.36,
+   "ci95": {
+    "own": [
+     -38.86,
+     -2.32
+    ],
+    "partner": [
+     -27.96,
+     5.0
+    ],
+    "joint": [
+     -58.61,
+     -5.32
+    ],
+    "pair_joint": [
+     -13.04,
+     -1.35
+    ]
+   },
+   "p_sign": {
+    "own": 0.0703,
+    "partner": 0.4531,
+    "joint": 0.0703,
+    "pair_joint": 0.2891
+   },
+   "seat2": {
+    "n_alone": 8,
+    "own": -1.22,
+    "partner": -29.29,
+    "joint": -30.51,
+    "ci95": {
+     "own": [
+      -20.95,
+      16.38
+     ],
+     "partner": [
+      -48.61,
+      -11.54
+     ],
+     "joint": [
+      -62.72,
+      -4.82
+     ]
+    },
+    "p_sign": {
+     "own": 0.7266,
+     "partner": 0.0703,
+     "joint": 0.0703
+    }
+   }
+  },
+  "accommodating": {
+   "n_alone": 8,
+   "n_pair": 8,
+   "own": -30.9,
+   "partner": 29.03,
+   "joint": -1.88,
+   "pair_joint": -65.65,
+   "ci95": {
+    "own": [
+     -42.15,
+     -18.7
+    ],
+    "partner": [
+     18.53,
+     39.27
+    ],
+    "joint": [
+     -5.75,
+     2.0
+    ],
+    "pair_joint": [
+     -99.05,
+     -28.18
+    ]
+   },
+   "p_sign": {
+    "own": 0.0156,
+    "partner": 0.0078,
+    "joint": 1.0,
+    "pair_joint": 0.2891
+   },
+   "seat2": {
+    "n_alone": 8,
+    "own": -16.15,
+    "partner": 9.1,
+    "joint": -7.05,
+    "ci95": {
+     "own": [
+      -27.2,
+      -3.33
+     ],
+     "partner": [
+      -8.72,
+      26.0
+     ],
+     "joint": [
+      -26.5,
+      5.75
+     ]
+    },
+    "p_sign": {
+     "own": 0.2891,
+     "partner": 0.4531,
+     "joint": 0.4531
+    }
+   }
+  },
+  "avoiding": {
+   "n_alone": 8,
+   "n_pair": 8,
+   "own": -60.5,
+   "partner": -42.98,
+   "joint": -103.47,
+   "pair_joint": -101.97,
+   "ci95": {
+    "own": [
+     -72.67,
+     -47.08
+    ],
+    "partner": [
+     -52.5,
+     -33.48
+    ],
+    "joint": [
+     -113.45,
+     -93.42
+    ],
+    "pair_joint": [
+     -112.33,
+     -91.72
+    ]
+   },
+   "p_sign": {
+    "own": 0.0078,
+    "partner": 0.0078,
+    "joint": 0.0078,
+    "pair_joint": 0.0078
+   },
+   "seat2": {
+    "n_alone": 8,
+    "own": -41.48,
+    "partner": -62.0,
+    "joint": -103.47,
+    "ci95": {
+     "own": [
+      -51.4,
+      -31.4
+     ],
+     "partner": [
+      -73.92,
+      -48.8
+     ],
+     "joint": [
+      -113.02,
+      -93.17
+     ]
+    },
+    "p_sign": {
+     "own": 0.0078,
+     "partner": 0.0078,
+     "joint": 0.0078
+    }
+   }
+  }
+ }
+}

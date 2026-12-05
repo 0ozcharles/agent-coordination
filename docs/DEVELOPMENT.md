@@ -270,6 +270,37 @@ python3 scripts/project.py bargain configs/bargain_grounded.json --ground --exec
 python3 scripts/project.py bargain configs/bargain_grounded.json --execute --workers 8            # play E2-base's cells on them
 ```
 
+## Talk-then-commit games
+
+`src/agent_coordination/commit.py` holds three games for the conflict types other than requirement conflict (`game: interface`, `responsibility` or `scheduling` in the config): the agents exchange six messages, each with an optional stated plan that binds nothing, then commit separately and at the same time. Payoffs are exact, and so are the largest joint payoff and the frontier: interface and responsibility payoffs are sums over points or pieces, so the frontier is built unit by unit, and the scheduling frontier slot by slot; the tests compare both with every pair of commitments on small instances. Each config carries its own rule texts; the evaluation is the bargaining one (a strategy against the default pair on the same instances).
+
+```bash
+PYTHONPATH=src python3 -m agent_coordination.commit configs/scheduling_dev.json --execute --workers 8   # play the missing games (paid API)
+PYTHONPATH=src python3 -m agent_coordination.commit configs/scheduling_dev.json --report                # rows, summary, the table
+```
+
+`--cells a,b` plays a subset of cells and `--limit n` the first n missing games. `configs/{interface,responsibility,scheduling}_dev.json` are pilots on development instances (seed 20261121); nothing here is frozen.
+
+**Tasks.** A task is a game with one feature at one level. `configs/commit_tasks.json` lists the 45 tasks (15 interface, 14 responsibility, 13 scheduling, 3 on the PSPLIB instances by resource strength) with, per task, the environment keys it changes and any rule text of its own; nothing in it is frozen. Every task was piloted once on development instances (2026-12-02, gpt-6-luna, 5,952 games); no test instance has been played.
+
+```bash
+PYTHONPATH=src python3 scripts/make_commit_tasks.py            # configs/tasks/<group>_<task>_dev.json, one per task
+PYTHONPATH=src python3 scripts/make_commit_tasks.py --check    # also builds every task's development instances and prompts (no model call)
+PYTHONPATH=src python3 scripts/make_commit_tasks.py --export   # also writes the development instances as data (no model call)
+```
+
+To play a task's missing games and report it, then read all tasks together (the venv python has litellm):
+
+```bash
+PYTHONPATH=src experiments/m0/CooperBench/.venv/bin/python -m agent_coordination.commit configs/tasks/<study>.json --execute --workers 8
+PYTHONPATH=src experiments/m0/CooperBench/.venv/bin/python -m agent_coordination.commit configs/tasks/<study>.json --report
+PYTHONPATH=src python3 scripts/analysis/commit_tasks.py --seats --changes    # results/commit_tasks_pilot.json
+```
+
+Run the script after any edit of the list or of a base config: a test compares `configs/tasks/` with the list. `--export` writes `data/commit_tasks_dev_instances.json` (the 372 development instances of the 45 tasks, which are otherwise built from a seed when a study runs) and `data/commit_tasks_dev_examples.md` (the first instance of every task as the default agent reads it, for a person to read); a test compares the data file with what the configs build, so run it after any change to the generators too. No test instance is in either file. `--check` writes `results/commit_tasks_structure.json`. A task config has sixteen cells (the default pair, each rule as a pair, each rule alone in either seat), and the report gives a rule's effect in seat 2 under `seat2`. Environment keys beyond the generators' own: `talk` (messages), `message_cost` (points per turn in which an agent sends a message or states a plan), `stakes` `[s1, s2]` (each side's numbers multiplied by its stake), `fallback` `[f1, f2]` (the share a side still gets of what a failed unit would have paid it), `visible` (each side is shown the other's table); `instances.strength` keeps the PSPLIB records of one resource strength.
+
+**Scheduling instances from PSPLIB.** The scheduling game's instances are generated from a seed, or read from `data/scheduling_psplib_instances.json` (`instances.path`, with `instances.split` set to `dev` or `test`). That file is a reduction of the single-mode j30 set of the project scheduling library [PSPLIB](https://www.om-db.wi.tum.de/psplib/) (Kolisch and Sprecher 1997): download "Single Mode Data Sets, j30, ZIP" from the library's download page to `external/psplib/j30.sm.zip` (459 KB, 480 files; `external/` is gitignored and the archive is not copied into this repository) and run `python3 -m agent_coordination.benchmarks`, which also rewrites the three bargaining benchmark files and leaves the PSPLIB file alone when the archive is absent. One project gives one instance: one of its four resources is the shared machine; six of the activities that use it are the tasks, three for each developer, with their requests as units; a task must run after another where the project's network puts it after that one, and a task whose predecessor did not run does not run; the two developers' activities are chosen so that none precedes one of the other's. Every task takes one slot and an activity's duration becomes its weight (its share of the working time of the developer's three activities). The capacity is set by ProGen's formula at the project's resource strength, K = Kmin + RS (Kmax - Kmin), over the six tasks; the project's own availability, sized for thirty activities, leaves six of them almost free of each other (with it, half the instances had under 5 points at stake between the two sides). RS is 0.2, 0.5 or 0.7; the 120 projects with RS = 1 have no resource conflict and are left out. Draws repeat with a fixed seed until the two sides' best schedules alone overload a slot. Result: 354 instances from 360 projects, 36 for development (the tenth project of each setting) and 318 for tests, about 106 at each level of resource strength, ordered so that the first n of a split hold the levels in equal numbers. `configs/scheduling_psplib_dev.json` is the pilot on development instances.
+
 ## Notes
 
 - CooperBench's 600 s test timeout does not work with the Docker backend: `exec_run` runs inside a `with ThreadPoolExecutor` block, which waits for the command after the timeout. A test that loops forever hangs its worker. `scripts/test_watchdog.py` kills tests that run longer than 600 s and logs each kill; the feature then fails, as it would under the intended timeout.

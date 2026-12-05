@@ -1341,6 +1341,252 @@ Config as frozen above (commit f7bdfc7). 1,680 games, $4.12: gpt-6-luna 1,600 ga
 
 **Reading.** E6's first answer is robust: free to decline, both models decline, with reasoning as without. E6's second answer was not about choosing as such but about choosing without reasoning: allowed to reason, gpt-6-luna picks the collaborating rule two times in three and gpt-6.1-sol every time, and on gpt-6-luna the pick is then worth 5.6 points more and no longer loses to the default agent. But what reasoning supplies is a prior about bargaining, not knowledge of what pays the agent: the pick does not follow the instance; on gpt-6-luna it stops 3 points short of the collaborating rule assigned; and gpt-6.1-sol picks that rule every time on the very model where it costs its user 3 points. Read with E7, where the same forced pick followed the measured figures in nine cases of ten: what moves the choice to what pays for this agent in this setting is the measurement. Limits: two models of one provider; 40 instances; on gpt-6.1-sol one condition and one seat, and its game calls reason at the API's default effort, here as in E3; on gpt-6-luna only the choice call reasons, the games being played without reasoning like every comparison game; one wording of the question.
 
+### Strategy payoff study: game types from the conflict census, and a pilot of two talk-then-commit games (2026-11-28)
+
+**Why.** Every game of the study so far is a bargaining game: two sides must accept one design. In the conflict codebook ([C_CONFLICT_CODEBOOK.md](C_CONFLICT_CODEBOOK.md)) that is a requirement conflict, and in the 318 CooperBench runs of the conflict-state library ([above](#coordination-conflict-states-2026-11-10)) it is the rarest type: 2 runs, against 208 with an interface conflict, 124 with a responsibility conflict and a resource conflict in every run. The advisor's comments on the design (2026-11-24) ask for a reason why the games are typical conflicts and whether every game suits the rules; the earlier attempts at real task environments do not (on ParallACT, when both agents' own patches pass, both tickets pass on the merge in 122 of 162 runs, so little is left to divide). The codebook's types, with their sources (Malone and Crowston 1994, Sarma et al. 2012, Jehn 1997), give the game types: requirement conflict is the bargaining game; this pilot adds a game for interface conflict and one for responsibility conflict.
+
+**The two games** ([commit.py](../src/agent_coordination/commit.py), 10 tests). Both differ from bargaining in form: the agents talk (six alternating messages, each with an optional stated plan; nothing is binding) and then commit separately and at the same time, as developers who discuss and then each write their own code. No agreement is needed and none can be enforced, so the two sides can fail to coordinate.
+
+- **Interface game.** K interface points, M candidate definitions each. Each side commits to one definition per point. A point works only where both chose the same definition; each side then gets its own score for it, and nothing for a point that does not work. The scores come from the bargaining generator with the same seed (importances, rankings, contested points): a working point pays 40% of its importance for the least liked definition, 70% for the middle one and 100% for the top one, so the ideal is 100 points and matching on anything beats a mismatch. Per point this is a coordination game with opposed preferences.
+- **Responsibility game.** K shared pieces. Each side commits to the pieces it implements. A piece implemented by at least one side is worth its value to each side (the values are the importances, summing to 100); implementing costs the implementer (each side's costs are drawn independently and sum to 60, at least 5 a piece); a piece implemented by both collides and costs each side 5 more. The ideal, 100 points, is that the other side does everything. Per piece each side wants it done and would rather the other did it.
+- **Exact references.** All pairs of commitments are enumerated (6,561 and 256 with K = 4, M = 3): the largest joint payoff, the frontier, and the outcome when each side acts as if it were alone.
+- **Evaluation.** As in bargaining: a strategy against the default agent, on the same instance and seat, for its user and for the partner; the pair against the default pair; the gap to the largest joint payoff. In addition, points that work and pieces covered or doubled.
+
+**The five strategies as rules.** Each rule says what to state during the talk and what to commit to, and a program checks both ([configs/interface_dev.json](../configs/interface_dev.json), [configs/responsibility_dev.json](../configs/responsibility_dev.json)).
+
+| | Interface game | Responsibility game |
+|---|---|---|
+| Competing | state the own top definitions from the first message, never move, commit to them | state that one implements only one's cheapest piece, never take on more, commit to it |
+| Collaborating | first say which points matter most and ask; then a plan that gives each side its top definition on a contested point; commit to the plan both stated | first say which pieces are cheap and ask; then each piece to whoever it costs less; commit to one's part |
+| Compromising | the middle definition on every contested point, kept and committed to | the even split by position (first and third, second and fourth), kept and committed to |
+| Accommodating | ask what they want, state no plan, commit to the plan they stated | ask what they would rather not do, state no plan, commit to every piece they did not claim |
+| Avoiding | at most one message, no plan, commit to the own top definitions | at most one message, no plan, commit to the pieces worth their cost to oneself |
+
+**What the rules imply by themselves.** A program that follows each rule exactly, on the eight development instances (no model; the collaborating script trades each side's most important contested point): in the interface game the competing pair, the avoiding pair and the accommodating pair all end with the shared point only (44 of 166 points jointly; two accommodating scripts each wait for the other's plan), the collaborating pair reaches 164 and the compromising pair 153. In the responsibility game the collaborating pair reaches the maximum (157), the compromising pair 141, the avoiding pair 88, the competing pair 61 and the accommodating pair 40 (both implement everything). In bargaining the accommodating pair is among the best; here the rules put it last.
+
+**Pilot (2026-11-28).** gpt-6-luna with E1's settings; the first eight development instances (seed 20261121); eleven cells per game (the default pair, each rule against itself, each rule in seat 1 against the default agent), 88 games per game, $0.07 and $0.06. No error, no unusable reply, no missing commitment. Reports: [interface rows](../results/interface_dev_rows.csv), [summary](../results/interface_dev_summary.json); [responsibility rows](../results/responsibility_dev_rows.csv), [summary](../results/responsibility_dev_summary.json). Eight instances a cell: the pilot shows that the games are played and where the rules need work, and nothing about the strategies can be concluded from it. The summaries carry a 95% bootstrap interval and a sign test for every difference since 2026-12-01 (the advisor's comment on sample size); at eight instances the intervals are tens of points wide, for example +2.5 [-19.9, +25.7] for the competing rule's user in the interface game.
+
+Points against the default pair on the same instances: a rule used by seat 1 alone (its user, the partner) and by both sides (the pair's joint payoff). The default pair reaches 156.1 of 165.6 points in the interface game and 117.9 of 157.1 in the responsibility game.
+
+| | Interface: own | partner | pair, joint | Responsibility: own | partner | pair, joint |
+|---|---|---|---|---|---|---|
+| Competing | +2.5 | -37.2 | -111.8 | -2.4 | -9.0 | -56.5 |
+| Collaborating | -3.2 | -0.7 | +0.9 | +9.6 | +19.0 | +17.1 |
+| Compromising | -14.9 | -19.4 | -13.7 | -8.2 | +9.6 | +13.2 |
+| Accommodating | -18.6 | +6.1 | -2.1 | +8.5 | +21.9 | +13.5 |
+| Avoiding | -55.6 | -56.1 | -111.8 | -4.5 | +15.4 | -5.4 |
+
+- **Interface game.** The default pair makes all four points work in 8 of 8 games, so little is left to gain; in 5 of the 8 one side gets its top definition on every point. What destroys value is silence: with an avoiding agent only the shared point works. A competing agent gains 2.5 points and costs its partner 37: the default agent adopts a stated plan in some games and holds out in others (3.1 of 4 points work).
+- **Responsibility game.** The default pair covers 2.9 of 4 pieces, and default agents commit to something other than their last stated plan in 10 of 56 cases. The rules that take on work pay for their user as well as for the partner (collaborating +9.6, accommodating +8.5); the competing rule does not (-2.4).
+- **Against the scripts.** Accommodating model pairs do not deadlock: they reach 154.0 and 131.4, against the scripts' 44 and 40, because one of the two states a plan when asked.
+- **Compliance.** Competing: every clause in 24 of 24 agents in both games. Avoiding: 24 of 24 in the interface game; in the responsibility game it commits to the pieces worth their cost in 16 of 24. Compromising: 22 of 24 in both games; in the interface game only 9 of 24 in round 1, because agents misread which definition they rank second, so the rule now names it (`{middle}`) and its two cells were replayed (round 1's games are under `runs/commit/interface_dev/round1`). Collaborating: commits as the rule says in 24 and 22 of 24, but asks in its first message in 20 and 17, and states a trade in 17 of 24 (interface). Accommodating: commits as the rule says in 23 (interface) and 19 (responsibility) of 24, and states no plan in its first message in 20 and 14.
+- **What this suggests, to be tested.** The order of the strategies is not that of bargaining, where the competing rule gains for its user against the default agent and the accommodating rule loses.
+- **Not done.** The collaborating, accommodating and avoiding rules need another round on development instances; "asks" is read as a question mark in the first message; one model; no test instance has been drawn. Games, rules, hypotheses and a test seed are to be frozen before any test game.
+
+### Strategy payoff study: a scheduling game for resource conflict, the research gap, and a budget (2026-12-01)
+
+**Why.** The advisor's third round of comments on the design page and a private message the same day: a game for resource conflict is "highly suggested" (resource conflict is common in real work; his example is project scheduling under limited resources, with a dataset if one exists), the research gap needs strengthening, and he asks for the total cost and whether open-source models should run. With this game every conflict type of the codebook has one: requirement (bargaining), interface, responsibility, resource.
+
+**The game** ([commit.py](../src/agent_coordination/commit.py), `game: scheduling`; 152 tests pass). Talk-then-commit like the other two new games. Each side has a project of three tasks to run on a shared machine with 4 units of capacity in each of 6 slots. A task needs 1 to 4 units for one slot; its points are its importance (the bargaining generator's importances, three issues) less 5, 10 or 15 percent for every slot it waits, the two sides having different rates, scaled so that a side's best schedule with the machine to itself is worth 100. Each side commits to a slot for each of its tasks (or leaves a task out); a slot whose tasks need more than 4 units is overloaded and nothing in it runs. All 343 x 343 pairs of schedules are enumerated for the largest joint payoff and the frontier (the frontier is now found in one sorted pass, the quadratic filter was too slow here).
+
+**Rules** ([configs/scheduling_dev.json](../configs/scheduling_dev.json)). Competing: state the schedule that is best with the machine to oneself from the first message, never move, commit to it. Collaborating: say which tasks lose most by waiting and how many units each needs, ask the same, then propose a schedule in which tasks that fit share a slot and the urgent ones go first; commit to one's latest plan. Compromising: take turns, Developer 1 the odd slots and Developer 2 the even ones, one task a slot, the most valuable first. Accommodating: ask which slots they want, state no plan, commit to a schedule that overloads no slot they use. Avoiding: at most one message, no plan, commit to the schedule that is best alone.
+
+**What the rules imply by themselves** (a program following each rule exactly on the eight development instances; the collaborating script plays its part of the schedule with the largest joint payoff): the collaborating pair reaches the maximum (188), the compromising pair 171, and the competing, avoiding and accommodating pairs 10 each (two accommodating scripts state no plan and both fall back on their own best schedule).
+
+**Pilot.** gpt-6-luna, E1's settings, the first eight development instances (seed 20261121), eleven cells, 88 games, $0.08, no error, no unusable reply. [Rows](../results/scheduling_dev_rows.csv), [summary](../results/scheduling_dev_summary.json). The default pair reaches 95.5 of 188.0 points with 1.1 overloaded slots a game; default agents commit to something other than their last stated plan in 12 of 56 cases. Against the default pair on the same instances, with 95% bootstrap intervals (eight instances, so the intervals are wide and nothing is concluded):
+
+| | Own | Partner | Pair, joint |
+|---|---|---|---|
+| Competing | -0.1 [-35.9, +34.1] | -18.2 [-47.6, +11.5] | -85.0 [-124.1, -42.1] |
+| Collaborating | +11.5 [-17.7, +38.9] | +21.4 [-2.5, +47.6] | +68.0 [+26.5, +107.4] |
+| Compromising | +45.7 [+24.3, +68.2] | +30.1 [+10.9, +50.4] | +75.9 [+42.6, +114.1] |
+| Accommodating | +5.6 [-20.8, +31.3] | +25.9 [-9.7, +59.7] | +22.0 [-35.3, +72.8] |
+| Avoiding | -37.5 [-60.0, -15.3] | -29.4 [-46.6, -10.4] | -85.0 [-124.1, -42.1] |
+
+- Taking turns, the compromising rule, does best here, alone and as a pair; in bargaining the compromising rule loses for its user. Competing gains its user nothing.
+- Compliance: competing and compromising in 24 of 24 agents; avoiding 23 to 24; collaborating asks first in 20 and commits to its plan in 23; accommodating fits its schedule around the other side's plan in 16 and states no plan in its first message in 15.
+- Instances are generated. The plan for the test runs is to take the tasks' resource demands from the project-scheduling libraries (PSPLIB, Kolisch and Sprecher 1997; RCMPSPLIB and MPSPLIB for several projects on shared resources, Homberger 2007) and cut them down to three tasks a project; no library file has been downloaded yet. No dataset of this kind built for LLM agents was found.
+
+**Related work the paper does not cite yet.** Prior work assigns Thomas-Kilmann modes to LLM agents: AgentMediation (Chen et al., AAAI 2026, arXiv 2509.06586) gives the parties of simulated legal mediations the five modes and compares success rate, satisfaction, consensus and litigation risk over about 14,000 simulations from 330 real disputes; SoCRATES (Yun et al., arXiv 2606.05563) varies the parties' strategic posture when evaluating LLM mediators. The storyline's sentence that no existing work treats the handling of conflict as a selectable strategy is therefore too strong. What remains ours: rules checked by a program, exact payoffs to user, partner and pair against a default agent, several conflict types and models, and the agent's own choice. Also to cite: GovSim (Piatti et al., NeurIPS 2024) for shared resources. The design page has a section on the research gap with these references since this day.
+
+**Budget, an estimate.** Bargaining costs $0.0005 a game on gpt-6-luna, $0.0012 on claude-haiku-5-5, $0.0135 on gpt-6.2-sol and $0.0257 on claude-sonnet-5-5; the three new games cost $0.0007 to $0.0009 a game on gpt-6-luna and are scaled by the bargaining ratio for the other models, which has not been measured. Four games, 36 cells, 300 instances on gpt-6-luna and 100 on the others: about $31, $24, $275 and $523, in all about $850. With the two expensive models on the 16 main cells only (the default pair, each rule against itself, each rule in either seat against the default agent): about $410; without claude-sonnet-5-5 about $180. Open-weights models: google.gemma-4-31b is on the university proxy; others would need OpenRouter.
+
+### Strategy payoff study: scheduling instances from PSPLIB, and the rules rewritten (2026-12-01)
+
+**Why.** The user decided to wait for the advisor before any formal run and to prepare the dataset meanwhile. Two things were open from the pilots: the scheduling game's instances were generated, where the advisor had asked for a dataset, and three rules were followed in only 60 to 70 percent of the agents.
+
+**The dataset** ([benchmarks.py](../src/agent_coordination/benchmarks.py), `psplib_instances`; [data/scheduling_psplib_instances.json](../data/scheduling_psplib_instances.json); how to fetch the archive is in [DEVELOPMENT.md](DEVELOPMENT.md)). Source: the single-mode set j30 of PSPLIB (Kolisch and Sprecher 1997), 480 projects of 30 activities with durations, requests of four renewable resources, availabilities and a precedence network, ten projects for each of 48 settings of the generator. One project gives one instance of the scheduling game:
+
+- one of its resources is the shared machine; six of the activities that use it are the tasks, three for each developer, with their requests as the units they need (1 to 10);
+- a task must run after another where the project's network puts it after that one, directly or through other activities, and a task whose predecessor did not run does not run; the two developers' activities are drawn so that none precedes one of the other's, which leaves the resource as the only thing they contend for;
+- every task takes one slot; the activity's duration is kept as its weight (its share of the working time of the developer's three activities); the two rates of decay, 5, 10 or 15 percent a slot, are drawn as on the generated instances.
+- The capacity follows the project's resource strength, not its availability. The availability is sized for thirty activities; with it six activities hardly meet (a first version: half the instances had under 5 points at stake between the two sides). ProGen sets a capacity as K = Kmin + RS (Kmax - Kmin), with Kmin the largest request and Kmax the peak of the earliest schedule; the same formula over the six tasks gives the instance the project's own level of scarcity. RS is 0.2, 0.5 or 0.7 by the project's setting (read off the 480 availabilities, which follow the formula at these values, as resource factor and network complexity follow theirs); the 120 projects with RS = 1 have no resource conflict and are left out.
+- Resource, activities and rates are drawn with a fixed seed until the two sides' best schedules alone overload a slot.
+
+Result: 354 instances from 360 projects (5 to 32 units of capacity); 36 for development (the tenth project of each setting) and 318 for tests, 105 to 107 at each level; the file's order gives the levels in equal numbers in any prefix of a split. 324 instances have an order among tasks. What is at stake between the two sides (the range of a side's payoff along the frontier, median): 10.7 points at RS 0.2, 6.1 at 0.5, 4.2 at 0.7, against 16.6 on the generated instances; the largest joint payoff is 192.5, 195.7 and 197.3 of 200. When both act alone almost nothing runs (15 of 200): an overloaded first slot also stops the tasks that follow.
+
+**Code.** [commit.py](../src/agent_coordination/commit.py): an order among a side's tasks (`before`, `settle`, `runs`), instances read from a file (`instances.path`, `instances.split`), the exact reference tabulated per set of overloaded slots. The generated instances and their prompts are unchanged byte for byte. 157 tests pass.
+
+**The rules, rounds 2 and 3.** Reading the breaches of round 1:
+
+- Nearly all breaches of "ask first, state no plan yet" came from the agent that spoke second: it had just been told what the rule made it ask for, and proposed at once. The clause was wrong, not the agent. The collaborating rule now asks the question, and the wait for a plan, of the agent that opens the talk; the checker does the same (and asks the accommodating agent's question of the opener only). An accommodating agent that is asked what it wants answers that it will fit in, and states no plan in its first message.
+- In the scheduling game an agent does not see the units of the other side's tasks, so "overload no slot they use" could not be followed. The rule now says to use only slots their plan leaves empty, and the checker tests that.
+- The accommodating and avoiding rules of the responsibility game say that the commitment is exact, pieces not worth their cost included. The collaborating rule of the interface game names the agent's top definitions and asks for the other's.
+
+Agents following their rule (first eight development instances, 24 agents a rule; the PSPLIB pilot 36), round 1 scored with the final checker, then the final texts:
+
+| | Interface | Responsibility | Scheduling, generated | Scheduling, PSPLIB |
+|---|---|---|---|---|
+| Collaborating | 17 → 23 | 22 → 24 | 23 → 24 | 36 of 36 |
+| Accommodating | 19 → 24 | 11 → 23 | 9 → 19 | 33 of 36 |
+| Avoiding | 24 | 15 → 21 | 23 | 34 of 36 |
+| Compromising | 22 | 22 | 24 | 36 of 36 |
+| Competing | 24 | 24 | 24 | 36 of 36 |
+
+The weakest cell left is the accommodating pair of the generated scheduling game: both wait for the other's plan, state one late, and five of 24 commit into a slot of the other's last plan.
+
+**Pilot on the PSPLIB development instances** ([config](../configs/scheduling_psplib_dev.json), [rows](../results/scheduling_psplib_dev_rows.csv), [summary](../results/scheduling_psplib_dev_summary.json)): gpt-6-luna, the first 12 development instances (four at each level), eleven cells, 132 games, no error. The default pair reaches 166.8 of 194.7 points with 0.17 overloaded slots a game; on the generated instances it reaches 95.5 of 188.0 with 1.1. Against the default pair, 95% bootstrap intervals (12 instances; nothing is concluded):
+
+| | Own | Partner | Pair, joint |
+|---|---|---|---|
+| Competing | -31.5 [-56.4, -8.1] | -43.0 [-64.4, -23.0] | -158.3 [-173.0, -141.8] |
+| Collaborating | -21.4 [-42.3, -2.0] | -18.9 [-37.4, -3.1] | -34.0 [-53.5, -13.9] |
+| Compromising | -0.8 [-13.9, +10.8] | -2.6 [-10.6, +8.1] | -5.7 [-19.2, +7.6] |
+| Accommodating | -27.0 [-44.7, -11.4] | +11.4 [+4.0, +19.6] | -40.9 [-78.1, -6.6] |
+| Avoiding | -47.7 [-70.4, -24.0] | -35.4 [-53.6, -18.0] | -158.3 [-173.0, -141.8] |
+
+- No rule beats the default pair here; taking turns matches it, every other rule costs its user. On the generated instances, which are tighter (a task needs 0.63 of the capacity on average, here 0.29 to 0.46) and have no order, the default pair reaches half of what is attainable and taking turns gains its user 46 points. The earlier line that taking turns does best is a statement about the tight generated instances.
+- The scarcity level is therefore a factor to vary, as conflict of interest is in bargaining; four instances a level say nothing yet.
+
+**The three generated pilots with the final rules** (eight instances a cell; own / partner for a rule adopted alone): interface, default pair 156.1 of 165.6: competing +2.5 / -37.2, collaborating +4.9 / +3.2, compromising -14.9 / -19.4, accommodating -23.3 / +18.6, avoiding -55.6 / -56.2. Responsibility, default pair 117.9 of 157.1: competing -2.4 / -9.0, collaborating +11.4 / +12.5, compromising -8.3 / +9.6, accommodating +3.1 / +21.3, avoiding -14.4 / +6.8. Scheduling, generated, default pair 95.5 of 188.0: competing -0.2 / -18.2, collaborating +16.5 / +13.7, compromising +45.7 / +26.8, accommodating +17.6 / +45.7, avoiding -37.5 / -29.4. The games replaced in each round are kept under `runs/commit/<study>/round1` and `round2`.
+
+**Cost.** About 400 games on gpt-6-luna this day, $0.33. No test instance was played and nothing is frozen.
+
+**Open.** The advisor's decision on models and scale, on which the formal runs wait; whether the scheduling game runs on the PSPLIB instances, the generated ones or both (the first is the dataset he asked for; the second is the tight case); the weights and rates of decay are ours and are to be said so.
+
+### Strategy payoff study: further evaluation dimensions from the existing records (2026-12-02)
+
+After a short talk with the advisor on 2026-12-02 the direction is: cover the common conflict types, build about 100 tasks by varying one feature of the task at a time (the situations the Thomas-Kilmann model pairs with each style), treat the partner's model as a factor, and describe a strategy by more than payoff. The design page lists seven task features and nine evaluation dimensions; none of the new tasks exists yet. This entry computes the new dimensions for the games already played. No game was played.
+
+[scripts/analysis/dimensions.py](../scripts/analysis/dimensions.py) reads E1-R (100 instances, 36 cells), the ten E2-R conditions (80 instances, 24 cells each) and the four pilots of the talk-then-commit games, and writes [results/evaluation_dimensions.json](../results/evaluation_dimensions.json). Every difference is paired by instance with the default pair; 95% bootstrap intervals (2,000 resamples), an asterisk for Wilcoxon p < .05, uncorrected: these are descriptive, no hypothesis was fixed in advance.
+
+- **Coordination failure**: bargaining, no agreement; interface, the share of points that do not work; responsibility, the share of pieces nobody implements or both implement; scheduling, the share of tasks that do not run.
+- **Gap**: the absolute difference between the two payoffs. A game without agreement pays both sides their outside options, so the gap is also given among agreements only (the instances on which every game compared reached one, a selected sample).
+- **Cost**: tokens of both agents per game (messages in the pilots).
+- **Worst case**: the lowest of a strategy's mean own payoffs against the six partners. It needs the full matrix, so E1-R only.
+- **Kept word** (talk-then-commit games): the agent commits to the plan it stated last.
+
+E1-R, the base task; the default pair fails in 0 of 100 games, its gap is 31.1 points and it uses 3,429 tokens:
+
+| Strategy | Alone: failure, points | Gap among agreements (n) | Tokens | Pair: failure, points | Gap among agreements (n) | Tokens | Worst own payoff, minus the default agent's |
+|---|---|---|---|---|---|---|---|
+| Competing | +12.5* | -3.6 (77) | +2,135* | +55.0* | -20.9* (45) | +4,759* | 45.6, -7.1 [-10.7, -3.4] |
+| Collaborating | +1.0 | -10.9* (98) | +924* | +7.0* | -14.2* (93) | +1,128* | 57.5, +4.8 [+0.9, +8.6] |
+| Compromising | +5.5* | -6.9* (90) | +777* | +6.0* | -3.6 (94) | -402* | 48.6, -4.1 [-7.3, -1.0] |
+| Accommodating | +0.5 | +2.2 (99) | -270 | 0.0 | +1.4 (100) | -916* | 51.3, -1.4 [-4.5, +1.9] |
+| Avoiding | +31.0* | +11.5* (43) | -1,414* | +38.0* | +8.9* (62) | -1,700* | 35.9, -16.8 [-19.3, -14.1] |
+
+- **Failure is where competing and avoiding pay their price.** Adopted alone, competing adds 5 to 28 points of failure across the ten E2-R conditions (significant in all ten) and avoiding 8 to 66 (nine); competing pairs fail 40 to 94 points more often than the default pair. Collaborating alone adds failure in one condition only, urgency (+15.6*, where the default pair already fails in 21% of games), and accommodating in none; under urgency accommodating pairs fail 16.2 points less often than the default pair.
+- **Collaborating is the one strategy that narrows the gap everywhere.** Among agreements its gap is 5.9 to 14.5 points smaller than the default pair's when adopted alone and 9.2 to 19.8 smaller in pairs, significant in all ten conditions both ways. Accommodating does not change the gap (significant in two conditions alone, none in pairs), and avoiding widens it in every condition when it does reach a deal (+1.7 to +16.8 adopted alone, significant in three). Competing pairs that agree split evenly (-20.9* in E1-R), but they agree in 45 of 100 games.
+- **Cost keeps the order found before**: competing and collaborating use more tokens than the default agent in all ten conditions (alone +129 to +2,287 and +185 to +1,681), accommodating and avoiding fewer in all ten.
+- **Every strategy's worst partner is competing, and collaborating is the safest.** Its worst own payoff, 57.5, is 4.8 points above the default agent's 52.7; competing's worst case is itself (45.6), and avoiding's is the lowest (35.9).
+- **Pilots of the new games** (8 or 12 development instances a cell, one seat): direction only. The default pair fails on 0% of interface points, 34% of responsibility pieces, 46% of scheduling tasks on the generated instances and 10% on the PSPLIB ones; competing pairs add 34 to 85 points of failure in every game; taking turns removes the failures of the generated scheduling instances (-45.8*). An agent that states a plan under a rule commits to it in 77 to 100% of cases (the lowest is 10 of 13, accommodating pairs on the generated scheduling instances; the default pair, 75 to 100%); avoiding states almost none.
+
+**Limits.** The gap among agreements conditions on the outcome. The worst case is a minimum of six means, biased downward by noise; the interval is a bootstrap of the minimum. The pilots are too small for any claim. Failure in the three new games is a share of units, not a yes or no, so it does not compare across games in level.
+
+### Strategy payoff study: the tasks of the three new games, built and not played (2026-12-02)
+
+The interface, responsibility and scheduling games had one setting each (two instance sets for scheduling). They now have 45 tasks: each is the base game with one feature at one level, the features being those of the design page. No game was played and no model was called; nothing is frozen, and the levels are first proposals.
+
+[configs/commit_tasks.json](../configs/commit_tasks.json) is the list; [scripts/make_commit_tasks.py](../scripts/make_commit_tasks.py) writes one config per task to `configs/tasks/` (development instances, sixteen cells: the default pair, each rule as a pair, each rule alone in either seat) and, with `--check`, builds every task's development instances and prompts and writes their structure to [results/commit_tasks_structure.json](../results/commit_tasks_structure.json).
+
+| Feature | Interface | Responsibility | Scheduling |
+|---|---|---|---|
+| Base | 4 points, 3 contested, 6 messages | 4 pieces, costs sum to 60 | 3 tasks a side, 6 slots, capacity 4 |
+| Time pressure | 4 or 3 messages | 4 or 3 messages | 4 or 3 messages |
+| Cost of talking | 2 or 5 points a turn | 2 or 5 points a turn | 2 or 5 points a turn |
+| Amount of conflict | 1, 2 or 4 points contested | costs sum to 40 or 80 | capacity 5 or 6; PSPLIB at resource strength 0.2, 0.5, 0.7 |
+| Unequal stakes | Developer 2 at 60% or 30% | the same | the same |
+| Unequal power | Developer 1 keeps 30% or 60% of a failed unit | the same | the same |
+| Open information | both tables shown | the same | the same |
+| Problem size | 6 or 8 points | 6 or 8 pieces | 4 tasks a side in 8 slots |
+| Tasks | 15 | 14 | 13, and 3 on PSPLIB |
+
+Four features needed code in [commit.py](../src/agent_coordination/commit.py); the others were parameters already.
+
+- **Cost of talking** (`message_cost`): a turn in which an agent sends a message or states a plan costs it the fee; a silent turn is free. The payoff is the value of the commitments less the fees; the gap to the largest joint payoff and the frontier are those of the commitments, as in the bargaining game.
+- **Unequal stakes** (`stakes`): every number of one side is multiplied by its stake. Each side is told its own scale only, as in the bargaining task.
+- **Unequal power** (`fallback`): one side still gets a share of what a failed unit would have paid it: a point on which the two differ, a piece nobody implements, a scheduled task that does not run. Both sides are told. In the responsibility game the side with a fallback implements fewer pieces when it acts alone (on the development instances 3.1 pieces in the base game, 2.3 at 30%, 0.9 at 60%), and the avoiding rule commits to that set.
+- **Open information** (`visible`): each side is shown the other's table.
+
+Changes from what the design page proposed, and why:
+
+- Time pressure is 4 and 3 messages, not 4 and 2. With two messages the agent that opens under the collaborating rule cannot follow it (it asks first and proposes in its second message).
+- Four tasks carry their own text for one rule, because the base text would be false or impossible there: collaborating with one contested point (nothing to exchange), compromising with 6 or 8 pieces (the base text names four), accommodating in the scheduling game with open information (the base text says the agent does not see the other's units), avoiding in the responsibility game with a fallback.
+- A task has sixteen cells, not the pilots' eleven: a rule is played alone in either seat, since two features treat the seats differently. The summary reports seat 2 as well.
+
+The reference points (largest joint payoff, frontier) are no longer found by listing every pair of commitments, which eight points (43 million pairs) or four tasks in eight slots would not allow. Interface and responsibility payoffs are sums over points or pieces, so the frontier is built unit by unit; the scheduling frontier is built slot by slot over states (which tasks are placed, and whether a task that another waits for ran). Both are exact: on the 36 development instances of the four pilots the new reference equals the old one, and the tests compare it with full enumeration on small instances with every feature. Prompts, outcomes and rule checks of the 396 stored pilot games are unchanged.
+
+What the check shows, on 8 development instances a task (12 for PSPLIB), with no game played. "Alone" is the joint payoff when each side commits as if it were alone, as a share of the largest joint payoff.
+
+| Task | Largest joint | Alone, Developer 1 / 2 | Alone, share |
+|---|---|---|---|
+| Interface, base | 165.6 | 19.1 / 25.2 | 27% |
+| Interface, 1 / 2 / 4 points contested | 188.2 / 176.9 / 154.8 | 69.4 / 74.9, 41.8 / 51.0, 0 / 0 | 77% / 52% / 0% |
+| Interface, Developer 1 keeps 30% / 60% | 165.6 | 43.4 / 25.2, 67.7 / 25.2 | 42% / 56% |
+| Responsibility, base | 157.1 | 46.2 / 41.4 | 56% |
+| Responsibility, costs 40 / 80 | 168.9 / 147.4 | 40.9 / 40.8, 44.5 / 46.8 | 48% / 61% |
+| Responsibility, Developer 1 keeps 30% / 60% | 157.5 / 158.1 | 62.7 / 42.6, 85.8 / 46.2 | 67% / 84% |
+| Scheduling, base | 188.0 | 3.7 / 6.8 | 6% |
+| Scheduling, capacity 5 / 6 | 191.3 / 193.2 | 8.1 / 5.7, 7.8 / 6.9 | 7% / 8% |
+| Scheduling, Developer 1 keeps 30% / 60% | 188.0 | 32.6 / 6.8, 61.5 / 6.8 | 21% / 36% |
+| Scheduling, 4 tasks a side | 182.6 | 3.0 / 0.0 | 2% |
+| PSPLIB, strength 0.2 / 0.5 / 0.7 | 193.0 / 196.2 / 195.9 | 10.3 / 15.6, 9.9 / 11.5, 0 / 0 | 13% / 11% / 0% |
+
+- The features that change the rules of the game move its structure as intended: the number of contested points sets how much is lost without coordination, and a fallback raises what the stronger side gets with no agreement (19 to 68 points in the interface game, 4 to 62 in scheduling) and leaves the largest joint payoff where it was (within one point).
+- Scheduling capacity barely moves the structure on the generated instances (the alone outcome stays under 10% of the largest joint payoff at capacity 4, 5 and 6): both sides still crowd the first slots. As a lever for the amount of conflict it is weak; the number of slots or the spread of the demands may do more.
+- On PSPLIB the frontier has under three points at resource strength 0.5 and 0.7 (4.6 at 0.2): there is little to divide, and the task is close to pure coordination. Acting alone fails completely at 0.7, since the first tasks collide and the tasks that wait for them do not run.
+- Time pressure, cost of talking, and open information leave the reference points as they are, by construction; what they change can only be seen in play.
+
+Limits and open points. No task has been piloted: whether the default pair behaves differently under a feature, and whether the rules are followed there, is unknown. The four rule texts written for single tasks are untested. Unequal stakes are private to each side; the Thomas-Kilmann advice (the side that cares less gives way) presumes the side knows it, so a variant in which both are told may be wanted. Combinations of two features, which the design page counts on to pass 100 tasks, are not in the list; an environment can already set several features at once.
+
+### Strategy payoff study: the 45 tasks piloted on development instances (2026-12-02)
+
+The 45 tasks of the previous entry were played once: gpt-6-luna without reasoning, development instances only (8 a task, 12 for the PSPLIB tasks), sixteen cells a task. 5,952 games, no error, $4.48 on the OpenAI key. The compromising rule of the interface game was then rewritten and its cells replayed (376 games, $0.32; see the end of this entry), and the numbers below are those after the replay. This is a pilot: no hypothesis was fixed, no test instance was drawn, nothing is frozen, and with 8 instances a cell an interval is often 40 points wide.
+
+[scripts/analysis/commit_tasks.py](../scripts/analysis/commit_tasks.py) reads the rows across tasks and writes [results/commit_tasks_pilot.json](../results/commit_tasks_pilot.json); the rows and summary of each task are under `results/tasks/`. Every difference below is from the default pair of the same task, paired by instance, with a bootstrap 95% interval; "gains" and "loses" mean that the interval excludes zero.
+
+| Game | Tasks | Default pair, share of the largest joint payoff | Best as a pair | Alone against the default agent |
+|---|---|---|---|---|
+| Interface | 15 | 87% (71 to 98) | collaborating in 15 tasks (gains in 9) | collaborating gains in 4 tasks, no other rule in any; compromising loses in 7, accommodating in 13, avoiding in 15 |
+| Responsibility | 14 | 83% (68 to 94) | collaborating in 13 (gains in 8), compromising in 1 | no rule gains in any task; compromising loses in 11, avoiding in 14 |
+| Scheduling | 13 | 57% (27 to 81) | compromising in 12 (gains in 11), collaborating in 1 | compromising gains in 6, collaborating in 2; avoiding loses in 12 |
+| Scheduling, PSPLIB | 3 | 77% (64 to 87) | compromising at strength 0.2; none at 0.5 and 0.7 | no rule gains; avoiding loses in 3 |
+
+- **The game decides which rule pays, and a feature rarely changes the order.** The collaborating pair is best in the interface and responsibility games, the compromising pair (taking turns on the machine) in scheduling. Between a task and its base task the five strategies keep their order: Spearman, median over tasks, .90, .90 and .70 for the own payoff alone and 1.00 in all three games for the pair's joint payoff. The competing pair loses in all 45 tasks and the avoiding pair in 42.
+- **A rule helps where the default pair leaves room.** With the machine's capacity at 4, 5 and 6 the default pair reaches 46%, 78% and 81% of the largest joint payoff, and the compromising pair's gain falls from +85.1 [39.3, 132.1] to +19.9 [-1.2, 43.9] and +9.7 [-4.8, 25.4]. PSPLIB repeats it: +43.1 [15.4, 70.6] at resource strength 0.2 (default pair at 64%), nothing at 0.5 and 0.7 (87%, 80%). In the interface game with one contested point the default pair is at 98% and no rule gains. This corrects the previous entry, which read capacity as a weak lever from the structure alone: in play it moves the default pair more than any other feature.
+- **Two accommodating agents deadlock when talk is short, costly, or unnecessary.** In the interface game the accommodating pair's joint payoff is +3.1 in the base task, -69.3 with three messages, -73.9 with a fee of 5 and -67.2 with open information. In the records each asks the other what it wants and nobody states a plan; with open information each commits to the other's top definitions, which it can read, and the two cross. The responsibility game shows the same with three messages (-87.0 [-101.0, -69.2], -44.8 in the base task).
+- **Unequal power.** The side that keeps 60% of a failed unit loses little by avoiding (-6.4 [-16.8, 2.9] in the interface game, -1.5 in responsibility, -11.3 in scheduling) where the other side loses 42.4, 25.6 and 37.6. In the interface game competing gains the strong side +9.9 [1.5, 22.1] and costs the weak side -20.4 [-40.0, -0.4]. At 30% the pattern is absent (competing in the strong seat: -31.7).
+- **Cost of talking.** Default pairs talk less (interface 6 turns to 5.0 and 4.6, scheduling to 3.4 and 2.9) and coordinate worse in responsibility (86% to 68%) and scheduling (46% to 27% and 37%). The compromising rule, which needs little talk, gains most there: +113.1 for the pair in scheduling at a fee of 2, and in responsibility +25.2 [6.1, 46.1] where the base task gives +6.2.
+- **Time pressure, unequal stakes, open information, size:** nothing beyond noise at this size, apart from the accommodating pair above. With unequal stakes one side's points are scaled down, so its differences shrink by construction.
+
+Problems the pilot found:
+
+- **The compromising rule in the interface game was misapplied; it is rewritten and its cells replayed.** In the first round agents given it committed to their middle definition on 405 of 608 points where the two sides want the same definition (56% to 88% by task; the default pair: 0 of 16), against the rule's text, and the checker looked at the contested points only. The loss grew with the number of such points (pair: -77.3 with one contested point). The rule now has the agent state its top definitions, compare them with the first plan the other side states, and take the middle definition only where the two differ; the checker asks for exactly that plan (`halfway` in [commit.py](../src/agent_coordination/commit.py)). Replayed: the three cells with the rule in all 15 interface tasks (360 games) and the two in the base pilot (16 games, round 4 of [configs/interface_dev.json](../configs/interface_dev.json)). After the replay 54 of 608 such points are at the middle definition (9%) and 439 of 480 agents follow the rule under the stricter check (390 of 480 under the old one). The pair's joint payoff against the default pair moves from -77.3 to -2.5 with one contested point and from -14.3 to +2.6 on average over the 15 tasks; alone the rule loses in 7 tasks, 11 before. No conclusion above changes: the collaborating pair is the best pair in all 15 interface tasks. What is left are slips in the point-by-point comparison, and they cost a pair more than before, since an agent that does not move misses the other on every contested point (base pilot: pair's joint payoff 118.0, 142.4 before; the same game in the task pilot: 153.3). `python3 scripts/analysis/commit_tasks.py --records` counts the points from the game records and writes [results/commit_tasks_compromising_check.json](../results/commit_tasks_compromising_check.json); the first round's games are kept under `runs/commit/tasks/<study>/round1` and `runs/commit/interface_dev/round3`. [results/evaluation_dimensions.json](../results/evaluation_dimensions.json) is recomputed for the base pilot's two cells.
+- **Compliance** after the replay is 6,967 of 7,440 (94%): competing 100%, compromising 95%, collaborating 94%, avoiding 93%, accommodating 87%. Lowest: avoiding in scheduling with open information (18 of 32), collaborating in the interface game with three messages (19 of 32), accommodating in scheduling (75%). The rule texts written for single tasks are followed as often as the base texts (collaborating with one contested point 32 of 32, compromising with 6 and 8 pieces 32 and 30 of 32, avoiding with a fallback 30 and 26 of 32, accommodating in scheduling with open information 25 of 32).
+- **Eight instances cannot order the levels of a feature.** The default pair's share of the largest joint payoff is 84%, 75% and 83% with 6, 4 and 3 messages in the interface game and 46%, 57% and 34% in scheduling.
+
+For the design: the type of game is the main factor and the room the default pair leaves the second, as in the bargaining tasks; unequal power and the cost of talking give interactions with a reading and are candidates for hypotheses. Whether to keep all 45 tasks, which levels, and how many instances remain open with the advisor.
+
+### Strategy payoff study: the tasks' development instances written out as data (2026-12-05)
+
+The advisor asked whether the data of the 45 tasks exists, and asked to see what a task concretely is, with the other authors. It existed only when a study ran: the instances of the three talk-then-commit games are built from a seed, and no file held them. No game was played for this entry and no test instance was drawn.
+
+- `scripts/make_commit_tasks.py --export` writes `data/commit_tasks_dev_instances.json`: the 372 development instances of the 45 tasks (42 tasks of 8, the three PSPLIB levels of 12), each with both sides' numbers, the largest joint payoff, a pair of commitments that reaches it, the frontier and what each side gets acting as if alone. A test compares the file with what the configs build.
+- The same option writes `data/commit_tasks_dev_examples.md`: for every task, the whole prompt of the default agent in Developer 1's seat on the task's first instance, Developer 2's table, and the largest joint payoff.
+- The design document has a new tab with one worked instance per game (interface, responsibility, scheduling, scheduling on a PSPLIB instance): the two sides' numbers, the prompt, the default pair's talk and commitments from the pilot, and what the pair of each relevant rule got on the same instance (single games, as illustration). On these four instances the default pair gets 32, 73, 39 and 28 percent of the largest joint payoff.
+- Not in the repository: the game records of the pilot (`runs/`, 45 MB). Not existing yet: test instances, which are drawn only after a design is frozen.
+
 ## Next steps
 
 1. **The paper** (ICML 2027: abstracts 14 January, papers 22 January 2027) is a complete draft in `paper/` and on Overleaf (2026-11-22): the body is one storyline in eight pages (the matrix, the reward-by-situation figure the advisor asked for, the cost figure, and who keeps the gain) with five generated figures and a transfer table over 29 settings; the full design and the full results of every experiment are Appendices E and F. Open: the advisor's and co-authors' read; the author block; the bibliography entries marked verify; the two visible TODOs in the appendix (example extractions and the human spot-check); appendix tables for the E3 condition arms and the benchmark cells. One finding to keep in view when revising: the relation between the room the default pair leaves and collaborating's gain holds among the 23 settings with the standard protocol and equal stakes (r = .81) and not over all 29 (r = .32), and the paper says so; it is descriptive, not a frozen prediction.
