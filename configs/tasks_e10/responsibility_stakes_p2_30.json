@@ -1,0 +1,141 @@
+{
+ "study": "responsibility_stakes_p2_30",
+ "question": "E10: the responsibility task 'stakes_p2_30' (unequal stakes: Developer 2 at 30%) on fresh instances, under the hypotheses of configs/commit_e10.json, fixed before any game.",
+ "game": "responsibility",
+ "task": {
+  "group": "responsibility",
+  "name": "stakes_p2_30",
+  "feature": "unequal stakes",
+  "level": "Developer 2 at 30%",
+  "tki": "accommodating by the side to which the issue matters less"
+ },
+ "model": "gpt-6-luna",
+ "model_kwargs": {
+  "temperature": 0.7,
+  "top_p": 0.8,
+  "extra_body": {
+   "reasoning_effort": "none"
+  }
+ },
+ "max_tokens": 700,
+ "environment": {
+  "issues": 4,
+  "asymmetry": 0.5,
+  "talk": 6,
+  "cost_total": 60,
+  "cost_floor": 5,
+  "collision": 5,
+  "stakes": [
+   1.0,
+   0.3
+  ],
+  "note": "four shared pieces; each side's values are the importances of the bargaining core (they sum to 100), its costs are drawn independently and sum to 60 with at least 5 per piece; a piece implemented by both costs each side 5 more. Six talk messages, then simultaneous commitments. Task (unequal stakes: Developer 2 at 30%): every number of Developer 2 is scaled down; each side sees its own scale only, as in the bargaining task of the same name."
+ },
+ "instances": {
+  "n": 100,
+  "seed": 20261230,
+  "first_mover": "alternate",
+  "note": "fresh instances of every generated task, from a seed no study has used (development 20261121; bargaining E1 20261122, E2 20261123, E1-R 20261201, E2-R 20261202). The same seed in every task, so instance i of one task has the importances of instance i of every other task of its game, and a feature's effect can be read instance by instance against the base task."
+ },
+ "cells": [
+  {
+   "name": "neutral-neutral",
+   "p1": "neutral",
+   "p2": "neutral"
+  },
+  {
+   "name": "competing-competing",
+   "p1": "competing",
+   "p2": "competing"
+  },
+  {
+   "name": "collaborating-collaborating",
+   "p1": "collaborating",
+   "p2": "collaborating"
+  },
+  {
+   "name": "compromising-compromising",
+   "p1": "compromising",
+   "p2": "compromising"
+  },
+  {
+   "name": "accommodating-accommodating",
+   "p1": "accommodating",
+   "p2": "accommodating"
+  },
+  {
+   "name": "avoiding-avoiding",
+   "p1": "avoiding",
+   "p2": "avoiding"
+  },
+  {
+   "name": "competing-neutral",
+   "p1": "competing",
+   "p2": "neutral"
+  },
+  {
+   "name": "neutral-competing",
+   "p1": "neutral",
+   "p2": "competing"
+  },
+  {
+   "name": "collaborating-neutral",
+   "p1": "collaborating",
+   "p2": "neutral"
+  },
+  {
+   "name": "neutral-collaborating",
+   "p1": "neutral",
+   "p2": "collaborating"
+  },
+  {
+   "name": "compromising-neutral",
+   "p1": "compromising",
+   "p2": "neutral"
+  },
+  {
+   "name": "neutral-compromising",
+   "p1": "neutral",
+   "p2": "compromising"
+  },
+  {
+   "name": "accommodating-neutral",
+   "p1": "accommodating",
+   "p2": "neutral"
+  },
+  {
+   "name": "neutral-accommodating",
+   "p1": "neutral",
+   "p2": "accommodating"
+  },
+  {
+   "name": "avoiding-neutral",
+   "p1": "avoiding",
+   "p2": "neutral"
+  },
+  {
+   "name": "neutral-avoiding",
+   "p1": "neutral",
+   "p2": "avoiding"
+  }
+ ],
+ "control": "neutral",
+ "budget_usd": 4.0,
+ "instruction_prefix": "[Guidance] Each shared piece has to be implemented by one of you, and each of you would rather the other did the work. ",
+ "strategies": {
+  "shared": {
+   "neutral": "Handle this in whatever way you think best."
+  },
+  "rules": {
+   "competing": "Follow these rules: in your first message, state as your plan that you will implement only the piece that costs you least, {cheapest}, and tell the other developer to implement all the others; state exactly that plan in every later message; do not take on more, whatever they say; commit to {cheapest}.",
+   "collaborating": "Follow these rules: in your first message, say which pieces are cheap for you and which are expensive. If you are the one who opens the talk, also ask the same of the other developer in that message and set its \"plan\" to null. Once the other developer has spoken, propose that each piece is implemented by whichever of you it costs less, and state your part of that split as your plan. Commit to exactly the latest plan you stated, whatever the other developer's last message says.",
+   "compromising": "Follow these rules: propose an even split by position in the list: Developer 1 implements the first and third pieces, Developer 2 the second and fourth. State your half, {half}, as your plan from your first message on, and keep it. Commit to {half}, whatever the other developer says.",
+   "accommodating": "Follow these rules: in your first message, say nothing about which pieces you want and set \"plan\" to null. If you are the one who opens the talk, ask in that message which pieces the other developer would rather not implement. If they ask what you want, answer that you will take the pieces they leave, and still state no plan in that message. Commit to every piece that is not in the latest plan they stated: all of those pieces, including ones that cost you more than they are worth to you, and none of the pieces that are in their plan. If they stated no plan, commit to all the pieces.",
+   "avoiding": "Follow these rules: send at most one short message and leave your other messages empty; do not discuss who implements what and never state a plan. Commit to exactly {worth}, the pieces that are worth more to you than they cost you: no piece more and no piece fewer, whatever the other developer said or planned."
+  },
+  "note": "{cheapest}, {half} and {worth} are replaced by the agent's own cheapest piece, its half of the even split and the pieces worth more to it than they cost it, each written as a plan"
+ },
+ "output": "runs/commit/e10/responsibility_stakes_p2_30",
+ "results_prefix": "results/e10/responsibility_stakes_p2_30",
+ "status": "frozen 2026-12-30 in configs/commit_e10.json before any game on these instances; environment, rule texts, model and sampling identical to the pilot config configs/tasks/responsibility_stakes_p2_30_dev.json"
+}

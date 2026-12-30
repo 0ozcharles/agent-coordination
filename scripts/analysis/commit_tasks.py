@@ -16,6 +16,11 @@ so are its differences. With `--changes`, each task's differences are also set a
 
 Writes results/commit_tasks_pilot.json. Run from the repository root.
 
+With `--e10`, the same reading of the formal study's tasks (configs/tasks_e10, rows under results/e10), written to
+results/commit_tasks_e10.json with the pre-registered hypotheses of configs/commit_e10.json scored under
+'hypotheses' once every task has rows: Wilcoxon p-values Holm-adjusted within family, counts and the correlation
+against their fixed thresholds.
+
 With `--records`, and the game records under runs/ in place, it also counts, for the agents given the compromising
 rule in the interface game, how many of their commitments on points where the two sides want the same definition take
 the agent's second-ranked one, under the rule text of the first round (runs/commit/tasks/<study>/round1) and under
@@ -23,6 +28,7 @@ the present one, and writes results/commit_tasks_compromising_check.json.
 """
 import csv
 import json
+import random
 import statistics as st
 import sys
 from pathlib import Path
@@ -107,7 +113,8 @@ def task(config):
     for s in stats.STYLES:
         both = [(f"{s}-neutral", "p1"), (f"neutral-{s}", "p2")]
         twice = [(f"{s}-{s}", "p1"), (f"{s}-{s}", "p2")]
-        out["_by_instance"][s] = {"own": diffs(both, own), "pair_joint": diffs(twice[:1], whole(joint))}
+        out["_by_instance"][s] = {"own": diffs(both, own), "pair_joint": diffs(twice[:1], whole(joint)),
+                                  "own_seat1": diffs(both[:1], own), "own_seat2": diffs(both[1:], own)}
         out["strategies"][s] = {
             "own": paired(both, own), "partner": paired(both, partner), "joint": paired(both, whole(joint)),
             "failure": paired(both, whole(failure)),
@@ -157,17 +164,74 @@ def star(x):
     return f"{x['mean']:+7.1f}{'*' if lo > 0 or hi < 0 else ' '}"
 
 
+def spearman_test(a, b, permutations=10000, seed=20261230):
+    """Spearman's rho and a one-sided permutation p for a negative correlation (rho at most the observed one)."""
+    rho, rng, b, count = spearman(a, b), random.Random(seed), list(b), 0
+    for _ in range(permutations):
+        rng.shuffle(b)
+        count += spearman(a, b) <= rho
+    return rho, (count + 1) / (permutations + 1)
+
+
+def hypotheses(out, formal):
+    """The pre-registered hypotheses of configs/commit_e10.json read against the tasks (before _by_instance is
+    dropped); Holm within each family of Wilcoxon tests, counts and the correlation against their thresholds."""
+    T, rows = out["tasks"], []
+    for h in formal["hypotheses"]:
+        r = {"id": h["id"], "family": h["family"], "kind": h["kind"], "claim": h["claim"], "found": h.get("found")}
+        if h["kind"] in ("pair", "alone"):
+            x = T[h["task"]]["strategies"][h["strategy"]]["pair_joint" if h["kind"] == "pair" else h.get("measure", "own")]
+        elif h["kind"] == "pair_vs_pair":
+            a, b = (T[h["task"]]["_by_instance"][s]["pair_joint"] for s in (h["strategy"], h["other"]))
+            x = stats.summary([a[i] - b[i] for i in a if i in b], RESAMPLES)
+        if h["kind"] in ("pair", "alone", "pair_vs_pair"):
+            r.update(n=x["n"], mean=x["mean"], ci95=x["ci95"], dz=x["dz"], wins=x["wins"], losses=x["losses"],
+                     p_sign=x["p_sign"], p=x["p_wilcoxon"], direction=h["direction"])
+        elif h["kind"] == "best_pair_count":
+            tasks = [d for d in T.values() if d["group"] == h["group"]]
+            count = sum(d["best_pair"] == h["strategy"] for d in tasks)
+            r.update(count=count, of=len(tasks), at_least=h["at_least"], confirmed=count >= h["at_least"])
+        elif h["kind"] == "correlation":
+            pts = [(d["default_pair"]["share_of_max"], max(d["strategies"][s]["pair_joint"]["mean"] for s in stats.STYLES))
+                   for d in T.values() if d["group"] != "scheduling_psplib"]
+            rho, p = spearman_test([a for a, _ in pts], [b for _, b in pts])
+            r.update(n=len(pts), rho=rho, p=p, threshold=h["threshold"], confirmed=rho <= h["threshold"] and p < 0.05)
+        elif h["kind"] == "tki_count":
+            cases = []
+            for g in h["games"]:
+                for feature, task, s, m in h["cases"]:
+                    x, b = T[f"{g}_{task}"]["strategies"][s][m], T[f"{g}_base"]["strategies"][s][m]
+                    cases.append({"game": g, "feature": feature, "task": task, "strategy": s, "measure": m, "task_mean": x["mean"],
+                                  "ci95": x["ci95"], "base_mean": b["mean"], "holds": x["mean"] > 0 and x["ci95"][0] > 0 and x["mean"] > b["mean"]})
+            held = sum(c["holds"] for c in cases)
+            r.update(holds=held, of=len(cases), at_most=h["at_most"], confirmed=held <= h["at_most"], cases=cases)
+        rows.append(r)
+    tested = [r for r in rows if "direction" in r]
+    for family in sorted({r["family"] for r in tested}):
+        members = [r for r in tested if r["family"] == family]
+        for r, adjusted in zip(members, stats.holm([r["p"] for r in members])):
+            r["p_holm"] = adjusted
+            r["confirmed"] = adjusted < 0.05 and (r["mean"] > 0) == (r["direction"] == "+")
+    return rows
+
+
 def main():
+    e10 = "--e10" in sys.argv
     registry = json.loads(Path("configs/commit_tasks.json").read_text())
-    out = {"resamples": RESAMPLES, "note": "differences from the default pair of the same task, paired by instance; "
-           "development instances, 8 a cell (12 for the PSPLIB tasks): suggestive only", "tasks": {}, "groups": {}}
+    formal = json.loads(Path("configs/commit_e10.json").read_text()) if e10 else None
+    configs_dir, suffix, summary_path = (formal["configs"], "", formal["summary"]) if e10 else ("configs/tasks", "_dev", "results/commit_tasks_pilot.json")
+    note = ("differences from the default pair of the same task, paired by instance; the fresh instances of configs/commit_e10.json "
+            "(100 a cell, the PSPLIB test split): the confirmation sample, with its hypotheses scored under 'hypotheses'" if e10 else
+            "differences from the default pair of the same task, paired by instance; development instances, 8 a cell (12 for the "
+            "PSPLIB tasks): suggestive only")
+    out = {"resamples": RESAMPLES, "note": note, "tasks": {}, "groups": {}}
     missing = []
     groups = [spec["name"] for spec in registry["groups"]]
     for spec in registry["groups"]:
         group = spec["name"]
         for t in spec["tasks"]:
-            study = f"{group}_{t['name']}_dev"
-            config = json.loads(Path(f"configs/tasks/{study}.json").read_text())
+            study = f"{group}_{t['name']}{suffix}"
+            config = json.loads(Path(f"{configs_dir}/{study}.json").read_text())
             if not Path(config["results_prefix"] + "_rows.csv").exists():
                 missing.append(study)
                 continue
@@ -178,7 +242,7 @@ def main():
         tasks = {k: d for k, d in out["tasks"].items() if d["group"] == group}
         if not tasks:
             continue
-        base = tasks.get(f"{group}_base_dev")
+        base = tasks.get(f"{group}_base{suffix}")
         vector = lambda d, k: [(d["strategies"][s][k] or {}).get("mean", 0.0) for s in stats.STYLES]
         digest = {"tasks": len(tasks), "games": sum(d["games"] for d in tasks.values()),
                   "cost_usd": sum(d["cost_usd"] for d in tasks.values()),
@@ -214,9 +278,26 @@ def main():
             digest["rank_agreement_with_base"] = {k: {"min": min(r[k] for r in ranks), "median": st.median(r[k] for r in ranks)}
                                                   for k in ("own", "pair_joint")} if ranks else None
         out["groups"][group] = digest
+    if e10 and not missing:
+        out["hypotheses"] = hypotheses(out, formal)
+    elif e10:
+        print(f"hypotheses not scored: {len(missing)} tasks have no rows yet ({', '.join(missing[:5])}{'...' if len(missing) > 5 else ''})")
     for d in out["tasks"].values():
         del d["_by_instance"]
-    Path("results/commit_tasks_pilot.json").write_text(json.dumps(clean(out), indent=1) + "\n")
+    Path(summary_path).write_text(json.dumps(clean(out), indent=1) + "\n")
+    if out.get("hypotheses"):
+        print("Pre-registered hypotheses (configs/commit_e10.json); Wilcoxon p Holm-adjusted within family:")
+        for r in out["hypotheses"]:
+            if "direction" in r:
+                detail = f"mean {r['mean']:+.1f} [{r['ci95'][0]:+.1f}, {r['ci95'][1]:+.1f}] n={r['n']} p={r['p']:.4f} holm={r['p_holm']:.4f}"
+            elif r["kind"] == "best_pair_count":
+                detail = f"{r['count']} of {r['of']} tasks (at least {r['at_least']})"
+            elif r["kind"] == "correlation":
+                detail = f"rho {r['rho']:+.2f} over {r['n']} tasks, p={r['p']:.4f} (at most {r['threshold']})"
+            else:
+                detail = f"holds in {r['holds']} of {r['of']} cases (at most {r['at_most']})"
+            print(f"  {r['id']} {'confirmed' if r['confirmed'] else 'not confirmed':13} {detail}   [{r['found']}]")
+        print(f"  {sum(r['confirmed'] for r in out['hypotheses'])} of {len(out['hypotheses'])} confirmed")
 
     short = {"competing": "compet", "collaborating": "collab", "compromising": "compro", "accommodating": "accomm",
              "avoiding": "avoid", "default": "default"}

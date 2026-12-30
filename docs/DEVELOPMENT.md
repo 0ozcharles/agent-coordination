@@ -289,6 +289,14 @@ PYTHONPATH=src python3 scripts/make_commit_tasks.py --check    # also builds eve
 PYTHONPATH=src python3 scripts/make_commit_tasks.py --export   # also writes the development instances as data (no model call)
 ```
 
+**E10, the formal run (frozen 2026-12-30).** `configs/commit_e10.json` fixes, before any game, the instances (100 fresh a generated task from seed 20261230, the same seed in every task; the whole test split of the PSPLIB reduction), the unit of analysis, the tests and 21 hypotheses with the pilot's figures beside them. `scripts/make_commit_tasks.py --e10` writes the 45 configs to `configs/tasks_e10/<group>_<task>.json`, identical to the pilot configs except for the instances, names, folders and budget (`--e10 --check` builds their instances without a model call); `scripts/run_e10.sh` plays them in order with a replay pass for errors, and `scripts/analysis/commit_tasks.py --e10` reads them together and scores the hypotheses into `results/commit_tasks_e10.json`. Games go under `runs/commit/e10/<study>/games/` (gitignored), rows and summaries under `results/e10/`.
+
+```bash
+PYTHONPATH=src python3 scripts/make_commit_tasks.py --e10 --check   # configs/tasks_e10/, and every task's instances built (no model call)
+nohup scripts/run_e10.sh > /dev/null 2>&1 &                        # all 45 tasks, 8 workers (WORKERS=n), log in runs/commit/e10/run.log
+PYTHONPATH=src python3 scripts/analysis/commit_tasks.py --e10      # results/commit_tasks_e10.json with the hypotheses scored
+```
+
 To play a task's missing games and report it, then read all tasks together (the venv python has litellm):
 
 ```bash

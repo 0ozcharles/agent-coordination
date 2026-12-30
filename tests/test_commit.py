@@ -553,6 +553,27 @@ class CommitGames(unittest.TestCase):
                 self.assertIn(cfg["instances"].get("split"), (None, "dev"))
         base = configs["interface_base_dev"]
         self.assertEqual(base["environment"], {**json.loads((root / "configs/interface_dev.json").read_text())["environment"], "note": base["environment"]["note"]})
+        # E10, the formal study: the same tasks on fresh instances, frozen with its hypotheses in configs/commit_e10.json
+        formal = json.loads((root / "configs/commit_e10.json").read_text())
+        e10 = commit.task_configs(registry, root, formal)
+        self.assertEqual(len(e10), 45)
+        self.assertEqual({path.stem: json.loads(path.read_text()) for path in (root / formal["configs"]).glob("*.json")}, e10)
+        same = ("game", "task", "model", "model_kwargs", "max_tokens", "environment", "cells", "control", "instruction_prefix", "strategies")
+        for study, cfg in e10.items():
+            pilot = configs[f"{study}_dev"]
+            self.assertEqual({k: cfg[k] for k in same}, {k: pilot[k] for k in same})      # only the instances, names and folders differ
+            self.assertEqual(cfg["budget_usd"], formal["budget_usd"])
+            self.assertTrue(cfg["output"].startswith(formal["output"] + "/") and cfg["results_prefix"].startswith(formal["results"] + "/"))
+            if cfg["instances"].get("path"):
+                self.assertEqual((cfg["instances"]["split"], cfg["instances"]["n"], cfg["instances"]["strength"]),
+                                 ("test", None, pilot["instances"]["strength"]))
+            else:
+                self.assertEqual((cfg["instances"]["n"], cfg["instances"]["seed"]), (100, formal["instances"]["seed"]))
+        self.assertNotIn(formal["instances"]["seed"], {20261121, 20261122, 20261123, 20261201, 20261202})   # a seed no study has used
+        self.assertEqual([h["id"] for h in formal["hypotheses"]], [f"H{i:02d}" for i in range(1, len(formal["hypotheses"]) + 1)])
+        for h in formal["hypotheses"]:
+            self.assertIn(h.get("task", "interface_base"), e10)
+            self.assertIn(h.get("strategy", "competing"), commit.STYLES)
         # the larger tasks build, and their rule texts are filled
         for study in ("interface_points_8_dev", "responsibility_pieces_8_dev", "scheduling_tasks_4_dev"):
             cfg = {**configs[study], "instances": {**configs[study]["instances"], "n": 1}}

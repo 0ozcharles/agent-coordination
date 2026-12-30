@@ -14,7 +14,12 @@ not in these figures.
 --export calls no model either. The instances of these games are built from a seed when a study runs, so no file holds
 them; --export writes the development instances of every task to data/commit_tasks_dev_instances.json, and to
 data/commit_tasks_dev_examples.md the first instance of every task as the default agent in Developer 1's seat reads it,
-with Developer 2's table. Test instances are not drawn here: no design is frozen.
+with Developer 2's table.
+
+    PYTHONPATH=src python3 scripts/make_commit_tasks.py --e10 --check   # the formal study (configs/commit_e10.json): configs/tasks_e10/
+
+--e10 writes the same 45 tasks on the formal study's instances (fresh seeds, the PSPLIB test split), frozen with the
+hypotheses in configs/commit_e10.json on 2026-12-30; its --check writes results/commit_tasks_e10_structure.json.
 """
 import argparse
 import json
@@ -26,6 +31,7 @@ from agent_coordination import commit
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY, OUT, STRUCTURE = ROOT / "configs/commit_tasks.json", ROOT / "configs/tasks", ROOT / "results/commit_tasks_structure.json"
+FORMAL = ROOT / "configs/commit_e10.json"
 DATA, EXAMPLES = ROOT / "data/commit_tasks_dev_instances.json", ROOT / "data/commit_tasks_dev_examples.md"
 TITLES = {"interface": "Interface game", "responsibility": "Responsibility game", "scheduling": "Scheduling game"}
 
@@ -113,25 +119,32 @@ def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="Build every task's development instances (no model call)")
     parser.add_argument("--export", action="store_true", help="Write every task's development instances as data (no model call)")
+    parser.add_argument("--e10", action="store_true", help="The formal study's configs instead (configs/commit_e10.json): fresh "
+                                                           "instances, written to configs/tasks_e10; --check builds them, --export is refused")
     args = parser.parse_args(argv)
-    configs = commit.task_configs(json.loads(REGISTRY.read_text()), ROOT)
-    OUT.mkdir(parents=True, exist_ok=True)
-    for stale in set(OUT.glob("*.json")) - {OUT / f"{study}.json" for study in configs}:
+    formal = json.loads(FORMAL.read_text()) if args.e10 else None
+    out = ROOT / formal["configs"] if formal else OUT
+    structure_path = STRUCTURE.with_name("commit_tasks_e10_structure.json") if formal else STRUCTURE
+    configs = commit.task_configs(json.loads(REGISTRY.read_text()), ROOT, formal)
+    out.mkdir(parents=True, exist_ok=True)
+    for stale in set(out.glob("*.json")) - {out / f"{study}.json" for study in configs}:
         stale.unlink()
     for study, config in configs.items():
-        (OUT / f"{study}.json").write_text(json.dumps(config, indent=1, ensure_ascii=False) + "\n")
-    print(f"{len(configs)} task configs in {OUT.relative_to(ROOT)}")
+        (out / f"{study}.json").write_text(json.dumps(config, indent=1, ensure_ascii=False) + "\n")
+    print(f"{len(configs)} task configs in {out.relative_to(ROOT)}")
     if args.check:
         table = {}
         for study, config in configs.items():
-            row = table[study] = structure(commit.load_config(OUT / f"{study}.json"))
-            print(f"{study:42s} n={row['instances']:2d} units={row['units']} talk={row['talk']} max joint={row['max_joint']:6.1f} "
+            row = table[study] = structure(commit.load_config(out / f"{study}.json"))
+            print(f"{study:42s} n={row['instances']:3d} units={row['units']} talk={row['talk']} max joint={row['max_joint']:6.1f} "
                   f"frontier={row['frontier_points']:5.1f} alone={row['alone_p1']:5.1f}/{row['alone_p2']:5.1f} ({row['alone_share']:5.1f}%) "
                   f"compromise={row['compromise_share']:5.1f}% {row['seconds']:.2f}s")
-        STRUCTURE.write_text(json.dumps(table, indent=1) + "\n")
-        print(f"structure of {len(table)} tasks in {STRUCTURE.relative_to(ROOT)}")
+        structure_path.write_text(json.dumps(table, indent=1) + "\n")
+        print(f"structure of {len(table)} tasks in {structure_path.relative_to(ROOT)}")
     if args.export:
-        export({study: commit.load_config(OUT / f"{study}.json") for study in configs})
+        if formal:
+            raise SystemExit("--export writes development instances only; the formal study's instances are not written out")
+        export({study: commit.load_config(out / f"{study}.json") for study in configs})
     return 0
 
 

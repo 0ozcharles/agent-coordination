@@ -885,33 +885,49 @@ def cells_of(control="neutral"):
     return [{"name": f"{a}-{b}", "p1": a, "p2": b} for a, b in pairs]
 
 
-def task_configs(registry, root="."):
+def task_configs(registry, root=".", formal=None):
     """The config of every task of a registry (configs/commit_tasks.json), by study name: the base config of the
-    task's group with the task's environment, instances and rule texts laid over it, on development instances."""
+    task's group with the task's environment, instances and rule texts laid over it, on development instances.
+    With `formal` (configs/commit_e10.json) the same tasks on that study's instances instead: fresh seeds for the
+    generated games, the test split of the PSPLIB reduction, under the study's names, folders and budget; the
+    game, the rule texts, the model and the sampling are the pilot's."""
     out = {}
     for group in registry["groups"]:
         base = json.loads((Path(root) / group["base"]).read_text())
         for task in group["tasks"]:
-            study, feature = f"{group['name']}_{task['name']}_dev", registry["features"][task["feature"]]
+            study, feature = f"{group['name']}_{task['name']}" + ("" if formal else "_dev"), registry["features"][task["feature"]]
             what = f"{task['feature']}: {task['level']}" if task["level"] else "the base game"
             env = {**{k: v for k, v in base["environment"].items() if k != "note"}, **task.get("environment", {})}
             env["note"] = (f"{base['environment'].get('note', '')} Task ({what}): {feature['note']}."
                            + (f" {task['note'][0].upper()}{task['note'][1:]}." if task.get("note") else ""))
+            instances = {**base["instances"], **task.get("instances", {})}
+            if formal and instances.get("path"):
+                instances = {**instances, "split": formal["psplib"]["split"], "n": None,
+                             "note": f"resource strength {instances['strength']}; {formal['psplib']['note']}"}
+            elif formal:
+                instances = dict(formal["instances"])
+            where = (f"on fresh instances, under the hypotheses of configs/{formal['study']}.json, fixed before any game" if formal
+                     else "on development instances: is the task played as intended, are the rules followed, and do the strategies "
+                          "separate? Not a test of any hypothesis")
             out[study] = {
                 "study": study,
-                "question": f"The {group['name'].replace('_', ' ')} task '{task['name']}' ({what}) on development instances: is the task "
-                            f"played as intended, are the rules followed, and do the strategies separate? Not a test of any hypothesis.",
+                "question": f"{formal['study'].split('_')[-1].upper() + ': the' if formal else 'The'} {group['name'].replace('_', ' ')} task "
+                            f"'{task['name']}' ({what}) {where}.",
                 "game": base["game"],
                 "task": {"group": group["name"], "name": task["name"], "feature": task["feature"], "level": task["level"], "tki": feature["tki"]},
                 "model": base["model"], "model_kwargs": base.get("model_kwargs", {}), "max_tokens": base.get("max_tokens", 700),
-                "environment": env, "instances": {**base["instances"], **task.get("instances", {})},
-                "cells": cells_of(base["control"]), "control": base["control"], "budget_usd": base.get("budget_usd", 1.0),
+                "environment": env, "instances": instances,
+                "cells": cells_of(base["control"]), "control": base["control"],
+                "budget_usd": formal["budget_usd"] if formal else base.get("budget_usd", 1.0),
                 "instruction_prefix": base.get("instruction_prefix", ""),
                 "strategies": {**base["strategies"], "rules": {**base["strategies"]["rules"], **task.get("rules", {})}},
-                "output": f"runs/commit/tasks/{study}", "results_prefix": f"results/tasks/{study}",
-                "status": f"written by scripts/make_commit_tasks.py from configs/commit_tasks.json and {group['base']}; a pilot on "
-                          f"development instances, not a test of any hypothesis; the rule texts are the base pilot's"
-                          + (f" except {', '.join(task['rules'])}" if task.get("rules") else "") + "; nothing is frozen",
+                "output": f"{formal['output']}/{study}" if formal else f"runs/commit/tasks/{study}",
+                "results_prefix": f"{formal['results']}/{study}" if formal else f"results/tasks/{study}",
+                "status": (f"frozen 2026-12-30 in configs/{formal['study']}.json before any game on these instances; environment, rule "
+                           f"texts, model and sampling identical to the pilot config configs/tasks/{study}_dev.json" if formal else
+                           f"written by scripts/make_commit_tasks.py from configs/commit_tasks.json and {group['base']}; a pilot on "
+                           f"development instances, not a test of any hypothesis; the rule texts are the base pilot's"
+                           + (f" except {', '.join(task['rules'])}" if task.get("rules") else "") + "; nothing is frozen"),
             }
     return out
 

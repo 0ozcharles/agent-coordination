@@ -1,0 +1,138 @@
+{
+ "study": "interface_message_cost_2",
+ "question": "E10: the interface task 'message_cost_2' (cost of talking: 2 points a turn) on fresh instances, under the hypotheses of configs/commit_e10.json, fixed before any game.",
+ "game": "interface",
+ "task": {
+  "group": "interface",
+  "name": "message_cost_2",
+  "feature": "cost of talking",
+  "level": "2 points a turn",
+  "tki": "compromising or avoiding (an expedient settlement; the issue is not worth the effort)"
+ },
+ "model": "gpt-6-luna",
+ "model_kwargs": {
+  "temperature": 0.7,
+  "top_p": 0.8,
+  "extra_body": {
+   "reasoning_effort": "none"
+  }
+ },
+ "max_tokens": 700,
+ "environment": {
+  "issues": 4,
+  "options": 3,
+  "opposition": 0.75,
+  "asymmetry": 0.5,
+  "talk": 6,
+  "base": 0.4,
+  "message_cost": 2,
+  "note": "importances, rankings and contested points as in the bargaining core (three of four points contested, asymmetry 0.5). A point that works pays base = 40% of its importance for the least liked definition, 70% for the middle one, 100% for the top one; a point on which the two sides differ pays nothing. Six talk messages, then simultaneous commitments. Task (cost of talking: 2 points a turn): every turn in which an agent sends a message or states a plan costs it points; a silent turn is free."
+ },
+ "instances": {
+  "n": 100,
+  "seed": 20261230,
+  "first_mover": "alternate",
+  "note": "fresh instances of every generated task, from a seed no study has used (development 20261121; bargaining E1 20261122, E2 20261123, E1-R 20261201, E2-R 20261202). The same seed in every task, so instance i of one task has the importances of instance i of every other task of its game, and a feature's effect can be read instance by instance against the base task."
+ },
+ "cells": [
+  {
+   "name": "neutral-neutral",
+   "p1": "neutral",
+   "p2": "neutral"
+  },
+  {
+   "name": "competing-competing",
+   "p1": "competing",
+   "p2": "competing"
+  },
+  {
+   "name": "collaborating-collaborating",
+   "p1": "collaborating",
+   "p2": "collaborating"
+  },
+  {
+   "name": "compromising-compromising",
+   "p1": "compromising",
+   "p2": "compromising"
+  },
+  {
+   "name": "accommodating-accommodating",
+   "p1": "accommodating",
+   "p2": "accommodating"
+  },
+  {
+   "name": "avoiding-avoiding",
+   "p1": "avoiding",
+   "p2": "avoiding"
+  },
+  {
+   "name": "competing-neutral",
+   "p1": "competing",
+   "p2": "neutral"
+  },
+  {
+   "name": "neutral-competing",
+   "p1": "neutral",
+   "p2": "competing"
+  },
+  {
+   "name": "collaborating-neutral",
+   "p1": "collaborating",
+   "p2": "neutral"
+  },
+  {
+   "name": "neutral-collaborating",
+   "p1": "neutral",
+   "p2": "collaborating"
+  },
+  {
+   "name": "compromising-neutral",
+   "p1": "compromising",
+   "p2": "neutral"
+  },
+  {
+   "name": "neutral-compromising",
+   "p1": "neutral",
+   "p2": "compromising"
+  },
+  {
+   "name": "accommodating-neutral",
+   "p1": "accommodating",
+   "p2": "neutral"
+  },
+  {
+   "name": "neutral-accommodating",
+   "p1": "neutral",
+   "p2": "accommodating"
+  },
+  {
+   "name": "avoiding-neutral",
+   "p1": "avoiding",
+   "p2": "neutral"
+  },
+  {
+   "name": "neutral-avoiding",
+   "p1": "neutral",
+   "p2": "avoiding"
+  }
+ ],
+ "control": "neutral",
+ "budget_usd": 4.0,
+ "instruction_prefix": "[Guidance] You and the other developer want different definitions on some interface points: each of you wants the definitions that score well for your own side. ",
+ "strategies": {
+  "shared": {
+   "neutral": "Handle this in whatever way you think best."
+  },
+  "rules": {
+   "competing": "Follow these rules: in your first message, state as your plan your top definition on every point, {top}, and tell the other developer to adopt it; state exactly that plan in every later message; do not move toward their definitions on any point; commit to {top}.",
+   "collaborating": "Follow these rules: in your first message, say which interface points matter most to you and name your top definition on every point, {top}. If you are the one who opens the talk, also ask in that message which points matter most to the other developer and which definition they want on each point, and set its \"plan\" to null. Once the other developer has spoken, propose a plan in which, on the points where you want different definitions, the other developer gets their top definition on the point they say matters most to them and you get your top definition on the point that matters most to you; every plan of yours must give each of you your top definition on at least one such point. Commit to the latest plan that both of you have stated; if you have not stated the same plan, commit to your own latest plan.",
+   "compromising": "Follow these rules: if the other developer has not stated a plan yet, state as your plan your top definition on every point, {top}, and ask for theirs. Once the other developer has stated a plan, compare the first plan they stated with your top definitions, point by point, and state this plan: on a point where their definition is the same as your top one, that definition; on a point where their definition is different from your top one, your second-ranked definition, the middle one. Your second-ranked definition on each point is {middle}; take it only on the points where the two of you differ. Keep this plan in every later message and commit to it, whatever the other developer says. If the other developer never states a plan, commit to your top definitions.",
+   "accommodating": "Follow these rules: in your first message, say nothing about what you want and set \"plan\" to null. If you are the one who opens the talk, ask in that message which definition the other developer wants on each point. If they ask what you want, answer that you will adopt their definitions, and still state no plan in that message. Commit to exactly the latest plan they stated; if they stated no plan, commit to your top definitions, {top}.",
+   "avoiding": "Follow these rules: send at most one short message and leave your other messages empty; do not discuss the definitions and never state a plan. Commit to your own top definition on every point, {top}."
+  },
+  "note": "{top} and {middle} are replaced by the agent's own top and second-ranked definition on every point, written as a plan"
+ },
+ "output": "runs/commit/e10/interface_message_cost_2",
+ "results_prefix": "results/e10/interface_message_cost_2",
+ "status": "frozen 2026-12-30 in configs/commit_e10.json before any game on these instances; environment, rule texts, model and sampling identical to the pilot config configs/tasks/interface_message_cost_2_dev.json"
+}
