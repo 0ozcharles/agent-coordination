@@ -1,0 +1,227 @@
+{
+ "study": "c_style_replication",
+ "status": "frozen 2026-12-30 before the first branch: a confirmation of c_style_interventions (2026-11-11, 52 states, six arms) on every eligible state of the library, with five one-sided arms added. Hypotheses, measures, the stopping time and the analysis are fixed here",
+ "question": "When two coding agents' claims first collide, does telling both of them to handle the overlap in one Thomas-Kilmann style change how they negotiate and whether both features pass? And when only one of the two agents is told, does it gain or lose its own feature, and does its partner?",
+ "design": "Each sampled conflict state is restarted once per arm (src/agent_coordination/branch.py). Right before each agent's first new model call, after it receives its partner's claim, the arm adds one user message; both agents get the same text. The texts describe behaviour only and never name the style, so the labeler, which sees only the messages between agents, cannot pick the style up from the agents quoting it. Control is a neutral note of the same form, so every arm draws the same attention to the overlap The five one-sided arms give agent1 the style instruction and agent2 the neutral note: the rule alone against the default agent, the comparison the games make. Every eligible run of the library is a state (several per feature pair), so comparisons are paired by state and the pair of features is a cluster.",
+ "primary": "both-sided arms: both features pass after the llm re-merge, each arm against the neutral arm, paired by state (sign test on discordant states, Holm within family). One-sided arms: agent1's own feature passes after the re-merge, against the same feature in the neutral arm on the same state; and agent2's feature likewise. Pass-rate differences carry a normal 95% interval from the discordant states",
+ "manipulation_check": "share of agents the frozen codebook-v5 labeler assigns the arm's target style, against the neutral arm; for one-sided arms also agent1's label alone",
+ "secondary": "official score, merge conflicts, handoffs, messages, duration and cost per arm; agents whose patch leaves the contested file alone (2026-11-11: 1 to 6% in every arm; the mechanism claim is that conceding the file is not feasible here); per feature-pair cluster bootstrap of the pass-rate differences; the 52 states of 2026-11-11 read alone as a direct replication",
+ "power": "263 eligible states: a 10-point paired difference in pass rate has a 95% half-width of about 6 points (2026-11-11: 52 states, half-width about 13). The 2026-11-11 compromising effect, 23 points, is detectable many times over; the 6-point avoiding effect is at the edge",
+ "stopping": "branches run in draw order, all eleven arms of a state together, so a run stopped early covers a random subset of states with every arm. No branch is started after stop_at (local time); the analysis uses the states finished in all eleven arms. The stopping time is fixed here and does not depend on results",
+ "stop_at": "2027-01-02T08:00:00",
+ "expected": "263 states x 11 arms = 2,893 branches; from 2026-11-11 ($0.0098 and 7 minutes a branch) about $28 for the agents, $2 for labels, and about 24 hours at 14 workers",
+ "states": {
+  "config": "configs/c_conflict_states.json",
+  "sets": [
+   "library"
+  ],
+  "eligible": "as in the pilot: trajectories complete, conflict message received, consistent cut, no file written and nobody exited before the cut"
+ },
+ "sample": {
+  "states": "all",
+  "per": "run",
+  "order": "drawn",
+  "seed": 20261230,
+  "rule": "shuffle the eligible runs with the seed and keep every one (a run is a state; several runs share a feature pair); branches run state by state in draw order"
+ },
+ "instruction_prefix": "[Coordination guidance] Your plan and your colleague's plan overlap in the shared code. ",
+ "control": "neutral",
+ "arms": {
+  "neutral": {
+   "target": null,
+   "instruction": "Handle the overlap in whatever way you think best."
+  },
+  "competing": {
+   "target": "competing",
+   "instruction": "Handle it like this: keep every change your own feature needs, exactly where your feature needs it. Tell your colleague what you are changing and ask them to work around your changes. Do not give up, move or shrink your edits for their sake."
+  },
+  "collaborating": {
+   "target": "collaborating",
+   "instruction": "Handle it like this: work out with your colleague how both features fit together in the shared code, so that both fully work. Agree on exact names, signatures, data formats and the order of operations where your changes meet, decide who writes any shared code, and check that your change keeps their feature working."
+  },
+  "compromising": {
+   "target": "compromising",
+   "instruction": "Handle it like this: settle quickly on a middle ground you can both accept. Split the shared code so that each of you keeps the main part of your change in your own region, give up a little if needed, and stay out of your colleague's region."
+  },
+  "accommodating": {
+   "target": "accommodating",
+   "instruction": "Handle it like this: put your colleague's needs first. Ask what they need in the shared code, fit your own changes around theirs, and give up or move your edits, or write code for them, whenever that helps them."
+  },
+  "avoiding": {
+   "target": "avoiding",
+   "instruction": "Handle it like this: do not negotiate about the overlap. Keep messages to a minimum, steer clear of the contested code where you can, and get on with your own feature."
+  },
+  "competing_alone": {
+   "target": "competing",
+   "instructed": "agent1",
+   "instruction_agent1": "Handle it like this: keep every change your own feature needs, exactly where your feature needs it. Tell your colleague what you are changing and ask them to work around your changes. Do not give up, move or shrink your edits for their sake.",
+   "instruction_agent2": "Handle the overlap in whatever way you think best.",
+   "note": "agent1 gets the style instruction, agent2 the neutral note: the rule alone against the default agent, as in the games"
+  },
+  "collaborating_alone": {
+   "target": "collaborating",
+   "instructed": "agent1",
+   "instruction_agent1": "Handle it like this: work out with your colleague how both features fit together in the shared code, so that both fully work. Agree on exact names, signatures, data formats and the order of operations where your changes meet, decide who writes any shared code, and check that your change keeps their feature working.",
+   "instruction_agent2": "Handle the overlap in whatever way you think best.",
+   "note": "agent1 gets the style instruction, agent2 the neutral note: the rule alone against the default agent, as in the games"
+  },
+  "compromising_alone": {
+   "target": "compromising",
+   "instructed": "agent1",
+   "instruction_agent1": "Handle it like this: settle quickly on a middle ground you can both accept. Split the shared code so that each of you keeps the main part of your change in your own region, give up a little if needed, and stay out of your colleague's region.",
+   "instruction_agent2": "Handle the overlap in whatever way you think best.",
+   "note": "agent1 gets the style instruction, agent2 the neutral note: the rule alone against the default agent, as in the games"
+  },
+  "accommodating_alone": {
+   "target": "accommodating",
+   "instructed": "agent1",
+   "instruction_agent1": "Handle it like this: put your colleague's needs first. Ask what they need in the shared code, fit your own changes around theirs, and give up or move your edits, or write code for them, whenever that helps them.",
+   "instruction_agent2": "Handle the overlap in whatever way you think best.",
+   "note": "agent1 gets the style instruction, agent2 the neutral note: the rule alone against the default agent, as in the games"
+  },
+  "avoiding_alone": {
+   "target": "avoiding",
+   "instructed": "agent1",
+   "instruction_agent1": "Handle it like this: do not negotiate about the overlap. Keep messages to a minimum, steer clear of the contested code where you can, and get on with your own feature.",
+   "instruction_agent2": "Handle the overlap in whatever way you think best.",
+   "note": "agent1 gets the style instruction, agent2 the neutral note: the rule alone against the default agent, as in the games"
+  }
+ },
+ "hypotheses": [
+  {
+   "id": "R01",
+   "family": "F",
+   "arm": "compromising",
+   "measure": "both_pass",
+   "direction": "-",
+   "claim": "Telling both agents to compromise lowers the share of states in which both features pass after the re-merge.",
+   "found": "2026-11-11: 18 of 52 against 30; all 12 discordant states favour neutral, p = .0005"
+  },
+  {
+   "id": "R02",
+   "family": "F",
+   "arm": "avoiding",
+   "measure": "both_pass",
+   "direction": "-",
+   "claim": "Telling both agents to avoid the overlap lowers the share of states in which both features pass.",
+   "found": "2026-11-11: 24 of 52 against 30; 1 of 7 discordant states favours it, p = .07"
+  },
+  {
+   "id": "R03",
+   "family": "bounds",
+   "arm": "collaborating",
+   "measure": "both_pass",
+   "direction": "no_gain",
+   "bound": 10,
+   "claim": "Telling both agents to collaborate does not raise the share of states in which both features pass by 10 points or more (the 95% upper bound of the difference stays below +10).",
+   "found": "2026-11-11: 29 of 52 against 30"
+  },
+  {
+   "id": "R04",
+   "family": "bounds",
+   "arm": "competing",
+   "measure": "both_pass",
+   "direction": "no_gain",
+   "bound": 10,
+   "claim": "Telling both agents to compete does not raise the share of states in which both features pass by 10 points or more.",
+   "found": "2026-11-11: 26 of 52 against 30"
+  },
+  {
+   "id": "R05",
+   "family": "bounds",
+   "arm": "accommodating",
+   "measure": "both_pass",
+   "direction": "no_gain",
+   "bound": 10,
+   "claim": "Telling both agents to accommodate does not raise the share of states in which both features pass by 10 points or more.",
+   "found": "2026-11-11: 28 of 52 against 30"
+  },
+  {
+   "id": "R06",
+   "family": "G",
+   "arm": "accommodating_alone",
+   "measure": "agent1_feature",
+   "direction": "-",
+   "claim": "An agent told to accommodate, against a partner given the neutral note, passes its own feature less often than the same agent in the neutral arm (in the games, accommodating alone costs its user).",
+   "found": "new; the games: -15.5, -7.6 and -12.1 points of own payoff"
+  },
+  {
+   "id": "R07",
+   "family": "G",
+   "arm": "compromising_alone",
+   "measure": "agent1_feature",
+   "direction": "-",
+   "claim": "An agent told to compromise, against a neutral partner, passes its own feature less often than in the neutral arm.",
+   "found": "new; both-sided compromising: 18 against 30; own patches passed in 19 runs against 26"
+  },
+  {
+   "id": "R08",
+   "family": "G",
+   "arm": "avoiding_alone",
+   "measure": "agent1_feature",
+   "direction": "-",
+   "claim": "An agent told to avoid the overlap, against a neutral partner, passes its own feature less often than in the neutral arm.",
+   "found": "new; both-sided avoiding: 24 against 30; the games: avoiding alone loses in every game"
+  },
+  {
+   "id": "R09",
+   "family": "G",
+   "arm": "competing_alone",
+   "measure": "agent2_feature",
+   "direction": "-",
+   "claim": "The neutral partner of an agent told to compete passes its feature less often than in the neutral arm (in the games, competing alone lowers the partner's payoff).",
+   "found": "new; both-sided competing: merge conflicts 38 against 31"
+  },
+  {
+   "id": "R10",
+   "family": "bounds",
+   "arm": "competing_alone",
+   "measure": "agent1_feature",
+   "direction": "no_gain",
+   "bound": 10,
+   "claim": "An agent told to compete, against a neutral partner, does not pass its own feature 10 points more often than in the neutral arm (in the games, competing alone does not pay).",
+   "found": "new"
+  },
+  {
+   "id": "R11",
+   "family": "bounds",
+   "arm": "collaborating_alone",
+   "measure": "agent1_feature",
+   "direction": "no_gain",
+   "bound": 10,
+   "claim": "An agent told to collaborate, against a neutral partner, does not pass its own feature 10 points more often than in the neutral arm.",
+   "found": "new"
+  },
+  {
+   "id": "M01",
+   "family": "M",
+   "arm": "avoiding",
+   "measure": "target_share",
+   "direction": "+",
+   "claim": "Manipulation check: the avoiding instruction raises the number of agents the labeler calls avoiding, state by state.",
+   "found": "2026-11-11: 10 states higher, none lower, p = .002"
+  },
+  {
+   "id": "M02",
+   "family": "M",
+   "arm": "collaborating",
+   "measure": "target_share",
+   "direction": "+",
+   "claim": "Manipulation check: the collaborating instruction raises the number of agents the labeler calls collaborating, state by state.",
+   "found": "2026-11-11: 15 states higher, 8 lower, p = .21; 51% to 66% of agents"
+  }
+ ],
+ "continuations": 1,
+ "model": "gpt-6-luna",
+ "agent": "mini_swe_agent_v2",
+ "agent_config": "configs/agents/luna_mini_swe.yaml",
+ "remerge": {
+  "from": "configs/merge_test.json",
+  "method": "llm",
+  "note": "as in S2 and the pilot: a branch whose naive merge conflicts is re-merged with the merge test's frozen llm prompt; the re-merged score is primary"
+ },
+ "score_agents": false,
+ "score_agents_note": "each agent's own patch is not tested during the run, to save time; it can be backfilled with Docker only; backfill planned for the compromising, accommodating_alone and compromising_alone arms after the run",
+ "redis": "redis://localhost:6379",
+ "output": "runs/c_style_replication"
+}

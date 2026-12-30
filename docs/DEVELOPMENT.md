@@ -179,6 +179,8 @@ python3 scripts/project.py branch configs/c_style_interventions.json --label --e
 python3 scripts/project.py branch configs/c_style_interventions.json --report
 ```
 
+**Replication with one-sided arms (frozen 2026-12-30).** `configs/c_style_replication.json` runs the same intervention on every eligible run of the library (`sample.per: run`, 263 states) with eleven arms: the six of November and five `<style>_alone` arms in which agent1 gets the style instruction and agent2 the neutral note. Rows carry `passed_f1` and `passed_f2` (each agent's own feature after the re-merge), every arm's statistics include the per-feature comparison with the control and a paired-difference interval, `stop_at` (local time) stops the workers from starting new branches, and the config's `hypotheses` are scored into `branch_summary.json`. `scripts/run_c_replication.sh` runs the branches, labels them and writes the report (`WORKERS=14` by default; log in `runs/c_style_replication/run.log`).
+
 ## ParallACT tasks
 
 [ParallACT](https://github.com/rm206/ParallACT_data_and_code) (arXiv 2611.00314) gives two agents separate requests on one repository. In its contradictory instances the two requests change the same code in incompatible ways, and a reconciled implementation that satisfies both exists. Clone it at the pinned commit (`external/` is gitignored; the repository states no license, so its data is not copied into this one):

@@ -18,6 +18,7 @@ from pathlib import Path
 import random
 import re
 import sys
+import time
 
 from . import conflict_states as cs
 from . import s1
@@ -133,7 +134,8 @@ def candidates(config, root):
 
 
 def select(config, root):
-    """A seeded sample of branchable states, at most one per unit: a task, or a pair of features.
+    """A seeded sample of branchable states, at most one per unit: a task, a pair of features (`per: pair`),
+    or a run (`per: run`, every eligible run).
 
     With a number of states, the same number is taken from each source; with "all", every unit gets
     one state. `order: drawn` keeps the draw order, so a run stopped early still covers a random subset.
@@ -146,7 +148,8 @@ def select(config, root):
     per_source = None if sample["states"] == "all" else sample["states"] // len(sources)
     seen, chosen = set(), []
     for c in found:
-        unit = (c["repo"], c["task_id"]) + ((tuple(c["features"]),) if sample.get("per") == "pair" else ())
+        unit = ((c["repo"], c["task_id"]) + ((tuple(c["features"]),) if sample.get("per") in ("pair", "run") else ())
+                + ((c["run"],) if sample.get("per") == "run" else ()))  # the run's path: one state per eligible run
         if unit in seen or (per_source is not None and sum(x["source"] == c["source"] for x in chosen) >= per_source):
             continue
         seen.add(unit)
@@ -304,7 +307,11 @@ def execute(config, root, shard=(0, 1), limit=None):
     jobs = plan(config, root)[:limit] if limit else plan(config, root)
     if shard[0] == 0:
         (output / "config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2))
+    stop_at = datetime.fromisoformat(config["stop_at"]).timestamp() if config.get("stop_at") else None  # local time
     for job in jobs:
+        if stop_at and time.time() >= stop_at:  # a fixed stopping time: no branch is started after it
+            print(f"stop_at {config['stop_at']} reached; no further branch started", flush=True)
+            break
         try:
             os.mkdir(claims / claim_key(job))
         except FileExistsError:
@@ -474,6 +481,9 @@ def report(config, root):
                      "original_official": base["official"], "original_remerged": base["remerged"],
                      **{k: (result or {}).get(k, "") for k in ("merge", "official", "remerged", "own_passed",
                                                                "cost_usd", "steps", "minutes")},
+                     # each agent's own feature after the (re-)merge: agent1 holds features[0], agent2 features[1]
+                     **{f"passed_f{i + 1}": (int(str(f) in result["merged_passed"].split()) if result and result["remerged"] is not None else "")
+                        for i, f in enumerate(job["features"])},
                      "target": config["arms"][job["arm"]].get("target", ""),
                      "own_scored": (target / "agent_eval.json").is_file(),
                      "contested": " ".join(sorted(files)), "agents_off_contested": off, "empty_patches": empty,
@@ -546,7 +556,20 @@ def arm_stats(config, done):
             only_control = sum(a == 0 and b == 1 for a, b in pairs)
             stats["vs_control"] = {"pairs": len(pairs), "both_pass": sum(a == b == 1 for a, b in pairs),
                                    "only_arm": only_arm, "only_control": only_control,
-                                   "sign_test_p": exact_p(only_arm, only_arm + only_control)}
+                                   "sign_test_p": exact_p(only_arm, only_arm + only_control),
+                                   **paired_difference(pairs)}
+            # each agent's own feature against the control arm's same feature on the same state (one-sided arms
+            # instruct agent1 only, so agent1's feature is the instructed agent's own and agent2's its partner's)
+            for key, label in (("passed_f1", "agent1_feature_vs_control"), ("passed_f2", "agent2_feature_vs_control")):
+                fpairs = [(r[key], base[r["state"]][key]) for r in scored
+                          if r["state"] in base and r[key] != "" and base[r["state"]][key] != ""]
+                up, down = sum(a == 1 and b == 0 for a, b in fpairs), sum(a == 0 and b == 1 for a, b in fpairs)
+                stats[label] = {"pairs": len(fpairs), "pass": sum(a == 1 for a, _ in fpairs), "control_pass": sum(b == 1 for _, b in fpairs),
+                                "only_arm": up, "only_control": down, "sign_test_p": exact_p(up, up + down),
+                                **paired_difference(fpairs)}
+            if config["arms"][arm].get("instructed") == "agent1":
+                first = [agents(r, "style")[0] for r in rs if r["style"]]
+                stats["agent1_target_share"] = round(first.count(target) / len(first), 3) if target and first else None
             # Per state: more or fewer agents in the target style, and more or fewer messages, than control.
             def per_state(value):
                 diffs = [value(r) - value(base[r["state"]]) for r in rs if r["state"] in base
@@ -556,9 +579,61 @@ def arm_stats(config, done):
             if target:
                 stats["target_vs_control"] = per_state(
                     lambda r: agents(r, "style").count(target) if r["style"] else None)
+                if config["arms"][arm].get("instructed") == "agent1":
+                    stats["agent1_target_vs_control"] = per_state(
+                        lambda r: int(agents(r, "style")[0] == target) if r["style"] else None)
             stats["messages_vs_control"] = per_state(lambda r: r["messages"] if r["messages"] != "" else None)
         out[arm] = stats
     return out
+
+
+def paired_difference(pairs):
+    """Difference in pass rate, arm less control, over states finished in both, with a normal 95% interval
+    from the discordant states (the paired-proportion standard error)."""
+    n = len(pairs)
+    if n == 0:
+        return {"difference": None, "ci95": [None, None]}
+    up, down = sum(a == 1 and b == 0 for a, b in pairs), sum(a == 0 and b == 1 for a, b in pairs)
+    d = (up - down) / n
+    se = (max(up + down - (up - down) ** 2 / n, 0.0) ** 0.5) / n
+    return {"difference": round(100 * d, 1), "ci95": [round(100 * (d - 1.96 * se), 1), round(100 * (d + 1.96 * se), 1)]}
+
+
+def hypotheses_of(config, arms):
+    """The pre-registered hypotheses of the config scored from the per-arm statistics. `measure` names the
+    comparison (both_pass, agent1_feature, agent2_feature, target_share); `direction` '-' or '+' is a sign test
+    whose p is Holm-adjusted within the hypothesis's family, 'no_gain' asks the 95% upper bound of the pass-rate
+    difference (in points) to stay below `bound`."""
+    keys = {"both_pass": "vs_control", "agent1_feature": "agent1_feature_vs_control", "agent2_feature": "agent2_feature_vs_control",
+            "target_share": "target_vs_control", "agent1_target_share": "agent1_target_vs_control"}
+    rows = []
+    for h in config.get("hypotheses", []):
+        stat = (arms.get(h["arm"]) or {}).get(keys[h["measure"]])
+        r = {"id": h["id"], "family": h.get("family", ""), "arm": h["arm"], "measure": h["measure"], "direction": h["direction"],
+             "claim": h["claim"], "found": h.get("found"), "stat": stat}
+        if not stat or not (stat.get("pairs") or stat.get("states")):
+            r["confirmed"] = None
+        elif h["direction"] == "no_gain":
+            r["confirmed"] = stat["ci95"][1] is not None and stat["ci95"][1] < h["bound"]
+        else:
+            up = stat.get("only_arm", stat.get("higher"))
+            down = stat.get("only_control", stat.get("lower"))
+            r.update(p=stat["sign_test_p"], more=up, fewer=down)
+        rows.append(r)
+    tested = [r for r in rows if "p" in r and r["p"] is not None]
+    for family in sorted({r["family"] for r in tested}):
+        members = [r for r in tested if r["family"] == family]
+        pvalues, m = [r["p"] for r in members], len(members)
+        order = sorted(range(m), key=lambda i: pvalues[i])
+        running = 0.0
+        for rank, i in enumerate(order):
+            running = max(running, min(1.0, (m - rank) * pvalues[i]))
+            members[i]["p_holm"] = round(running, 4)
+            wanted = members[i]["more"] > members[i]["fewer"] if members[i]["direction"] == "+" else members[i]["fewer"] > members[i]["more"]
+            members[i]["confirmed"] = running < 0.05 and wanted
+    for r in tested:
+        r.setdefault("confirmed", False)
+    return rows
 
 
 def summarize(config, root, rows):
@@ -581,6 +656,8 @@ def summarize(config, root, rows):
                "cost_usd": round(sum(float(r["cost_usd"] or 0) for r in done), 4)}
     if len(config["arms"]) > 1:
         summary["arms"] = arm_stats(config, done)
+        if config.get("hypotheses"):
+            summary["hypotheses"] = hypotheses_of(config, summary["arms"])
     if config["continuations"] >= 2:
         by_state = defaultdict(list)
         for r in done:
